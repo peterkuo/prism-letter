@@ -3,8 +3,8 @@
 ## 目標與使用情境
 - **產品名稱**：借一道光（Prism Letter / `prism-letter`）
 - **目前版本**：`v001 · Beta`（`version.js` 維持 `'v001'`）
-- **核心體驗**：純靜態光學稜鏡暗信。文字極低對比隱藏於程序生成厚磅棉紙，透過手機陀螺儀微傾或單指／滑鼠滑動操控柔和稜鏡色散光斑顯影。寫信端輸入 1–3 句話產生 `#m=v1.<c|w|m>.<base64url>` 連結，零伺服器上傳。
-- **裝置優先**：全裝置可用，行動裝置優先（單手拇指操作列，主按鈕 ≥ 44×44px）；電腦支援滑鼠滑過、方向鍵微移與 `Lit` 全亮選字複製。
+- **核心體驗**：純靜態光學稜鏡暗信。文字以極低對比隱藏於程序生成厚磅棉紙，透過手機陀螺儀微傾或單指／滑鼠滑動操控柔和稜鏡色散光斑顯影。寫信端輸入 1–3 句話產生 `#m=v1.<c|w|m>.<base64url>` 連結，零伺服器上傳。
+- **裝置優先**：全裝置可用，行動裝置優先（單手拇指操作列，主按鈕 ≥ 44×44px）；電腦支援滑鼠滑過、方向鍵微移與 `Lit`（全亮）閱讀選字複製。
 
 ## 使用者已確認的偏好、專案例外及原因
 - 由總控對話傳達全權授權自主完成設計、實作、驗收、本機提交、GitHub Pages 節流發布與送入公開目錄投遞箱。
@@ -27,7 +27,8 @@
 - 適配項：`site.js` 改以 `window.prismLetterBusy()` 與 `getElementById('helpDialog')` 取代範本計數器預設；`tools/verify.mjs` 與 `tools/history.mjs` 同步放行精確 R042 `#moreApps` 連結。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- 待推送發布後以 `publish-app.mjs prism-letter --publish --auto-queue` 同步／投遞。
+- **GitHub 公開目錄投遞箱**：已透過 `publish-app.mjs prism-letter --sync --queue` 成功入隊（**`id: 50`**，`status: pending`，版號 `v001`，SHA `bdd644dc465b547099e103047306fc6107e18481`，網址 `https://peterkuo.github.io/prism-letter/`）。說明：因本機直連 `peterkuo.github.io` 逾時，故直接使用 `--sync --queue` 投遞佇列，待 `webApps` 公關窗口以 `directory-queue.mjs flush` 統一收錄（`Beta` 標籤）。
+- **Local `catalog.local` 清單**：執行 `catalog.mjs --add prism-letter "借一道光"` 時遇 `@catalog` 鎖忙碌（`id: 1536` 佔用逾時），待空檔後補登與刷新。
 
 ## 本機預覽、測試、建置及發布指令
 ```sh
@@ -38,20 +39,28 @@ node tools/preview.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 預計儲存庫：`https://github.com/peterkuo/prism-letter`（`main` 分支，公開，GitHub Pages 來源 `main` `/`）。
-- 預計正式網址：`https://peterkuo.github.io/prism-letter/`。
+- **儲存庫**：`https://github.com/peterkuo/prism-letter`（`main` 分支，公開，GitHub Pages 來源 `main` `/`）。
+- **首版發布提交**：`bdd644dc465b547099e103047306fc6107e18481`（已與 `origin/main` 核對一致）。
+- **Pages Build**：`builds/1503275421` → `status: "built"`、`error: null`、`https_enforced: true`。
+- **正式網址**：`https://peterkuo.github.io/prism-letter/`。
+- **節流紀錄**：建倉前遵守 `gh-throttle.mjs`，經排隊取得額度後才執行 `gh repo create`（零 secondary rate limit）。
+
+## 如何查核線上版本與本機待發布內容
+- 正式站 API：`gh api repos/peterkuo/prism-letter/pages` 與 `gh api repos/peterkuo/prism-letter/pages/builds/latest`。
+- 本機環境註記：本次實測本機對 `peterkuo.github.io`（含 `/prism-letter/` 與 `/webApps/`）IPv4/Node `fetch` 皆逾時（`curl` exit 28），但 GitHub API 證實 Pages 已 `built`。待於可連 `github.io` 之裝置或瀏覽器複查線上畫面與 GoatCounter 入帳。
 
 ## 統計、搜尋驗證及索引狀態
-- GoatCounter 端點：`https://taione.goatcounter.com/count`，固定路徑 `/prism-letter/`（僅正式站連線觸發，不帶 `#m=` 與參數）。
+- GoatCounter 端點：`https://taione.goatcounter.com/count`，固定路徑 `/prism-letter/`（僅正式站連線觸發，不帶 `#m=` 與參數；本次未於正式網域產生假流量）。
 - 尚未進行 Google Search Console 額外驗證。
 
 ## 已測項目與結果、實機待測項目
-- `node --test tools/verify.mjs`：20/20 通過（含 UTF-8/XSS/紙質 `#m=` codec 單元測試）。
+- `node --test tools/verify.mjs`：20/20 通過（含 UTF-8 / 紙質 / XSS / 無效 hash codec 單元測試）。
 - `node ../webapp-kit/tools/stability-lint.mjs prism-letter`：0 error, 0 warn。
 - `node ../webapp-kit/tools/stability-smoke.mjs prism-letter`：5/5 gates 通過。
-- 實機待測：iPhone Safari 陀螺儀 `requestPermission()`、Android Chrome 傾斜感測、Safari 主畫面安裝圖示與實機觸控舒適度、轉正式版前 5 角色黑盒假人驗貨（Persona QA）。
+- 無頭 Edge CDP 實測：桌機 `1280×800` 與手機 `390×844`（`zh-TW`、`en`、`de`、`ar` RTL）皆零溢位、主按鈕 ≥ 44×44px、零 `console.error` / `pageerror`；`Write → Seal → #m= hash 重載` 完整往返；`file://` 開啟 `offline.html` 切換光束模式與開啟 `?` 說明正常；已人工目視檢視桌機、手機與寫信對話框截圖（並修正 `.version-line` flex 空白摺疊與 `.letter-ink-layer` radial mask 座標對齊）。
+- 實機待測：iPhone Safari 陀螺儀 `requestPermission()`、Android Chrome 傾斜感測、Safari 主畫面安裝圖示與實機單手握持舒適度；轉正式版前須通過 5 角色黑盒假人驗貨（Persona QA）。
 
 ## 已知限制與下一步
 - 視覺低對比為詩意閱讀效果，非密碼學加密。
 - 手機陀螺儀於現代行動瀏覽器需 HTTPS 正式站才能啟用。
-- 待確認 `task-80` 截圖驗收後，執行本機 `git init`、commit、節流建倉推送、啟用 Pages、送入公開目錄投遞箱並釋鎖收尾。
+- 下一步：由 `webApps` 公關窗口 `flush` 投遞箱 `id: 50` 並補登 Local `catalog.local`；於可連線裝置實測正式站 `https://peterkuo.github.io/prism-letter/` 與 iOS/Android 傾斜控光。
