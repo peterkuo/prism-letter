@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#eae5db">
+  <meta name="apple-mobile-web-app-title" content="Prism Letter">
+  <meta name="description" content="A quiet optical stationery card: write 1–3 hidden lines into a URL hash and let the reader tilt or glide a soft prism beam across cotton paper to reveal them.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Prism Letter">
+  <meta property="og:description" content="Hidden notes on thick cotton paper. Tilt or slide a soft prism beam to read — 100% static, zero uploads.">
+  <meta property="og:url" content="https://peterkuo.github.io/prism-letter/">
+  <title>Prism Letter</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="runtimeError">Something went wrong.</span>
+    <div class="error-actions">
+      <button id="errorReload" type="button" data-text="reloadPage">Reload</button>
+      <button id="errorReset" type="button" data-text="resetPrefs">Reset preferences</button>
+    </div>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle" data-text="appName">Prism Letter</strong>
+        <div class="version-line" dir="ltr">
+          <small id="version">v001</small><small class="beta-mark">· Beta</small><small class="author-mark">by TaiOne</small>
+        </div>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="desk" aria-label="Letter">
+      <div id="paperStage" class="paper-stage" data-tint="cotton" data-beam="prism" tabindex="0" role="region" aria-label="Prism letter paper">
+        <canvas id="paperGrain" class="paper-layer" aria-hidden="true"></canvas>
+        <div class="paper-frame" aria-hidden="true"></div>
+        <canvas id="prismCanvas" class="paper-layer" aria-hidden="true"></canvas>
+        <div id="letterGhost" class="letter-text letter-ghost" aria-hidden="true"></div>
+        <div id="letterInkLayer" class="letter-ink-layer">
+          <div id="letterInk" class="letter-text letter-ink"></div>
+        </div>
+      </div>
+      <p id="stageHint" class="stage-hint" data-text="stageHint">Slide across the paper, or tilt your phone to borrow light.</p>
+    </section>
+
+    <nav class="dock" aria-label="Controls">
+      <button id="writeBtn" type="button" class="dock-btn dock-primary">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l4 4"/></svg>
+        <span data-text="write">Write</span>
+      </button>
+      <button id="tiltBtn" type="button" class="dock-btn" aria-pressed="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 12h2M19 12h2M12 17h.01"/></svg>
+        <span data-text="tilt">Tilt</span>
+      </button>
+      <button id="beamBtn" type="button" class="dock-btn" data-mode="prism">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,4 20,18 4,18"/><path d="M2 13l7-2M16 11l6-2M17 13l5 1M17.5 15.5l4.5 2"/></svg>
+        <span id="beamLabel" data-text="beamPrism">Prism</span>
+      </button>
+      <button id="shareBtn" type="button" class="dock-btn">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        <span data-text="share">Share</span>
+      </button>
+    </nav>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+  </div>
+
+  <dialog id="writeDialog" class="sheet" aria-labelledby="writeTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="writeTitle" data-text="writeTitle">Write a hidden note</h2>
+      <button id="writeClose" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-lead" data-text="writeLead">Keep it to 1–3 quiet lines. Everything lives inside the link fragment — nothing is uploaded.</p>
+    <label for="noteInput" class="sr-only" data-text="noteLabel">Message</label>
+    <textarea id="noteInput" rows="4" maxlength="240" spellcheck="true" placeholder="Write something worth finding…"></textarea>
+    <div class="meta-row">
+      <span id="lineHint" class="line-hint" data-text="lineHint">1–3 lines read best on paper.</span>
+      <span id="charCount" class="char-count" dir="ltr">0 / 240</span>
+    </div>
+    <div class="tint-row" role="group" aria-labelledby="tintLabel">
+      <span id="tintLabel" class="tint-label" data-text="paperLabel">Paper</span>
+      <div class="tint-chips">
+        <button type="button" class="tint-chip" data-tint="cotton" aria-pressed="true">
+          <span class="swatch swatch-cotton" aria-hidden="true"></span>
+          <span data-text="tintCotton">Cotton</span>
+        </button>
+        <button type="button" class="tint-chip" data-tint="washi" aria-pressed="false">
+          <span class="swatch swatch-washi" aria-hidden="true"></span>
+          <span data-text="tintWashi">Washi</span>
+        </button>
+        <button type="button" class="tint-chip" data-tint="mist" aria-pressed="false">
+          <span class="swatch swatch-mist" aria-hidden="true"></span>
+          <span data-text="tintMist">Mist</span>
+        </button>
+      </div>
+    </div>
+    <div id="linkBox" class="link-box" hidden>
+      <label for="linkOutput" class="link-label" data-text="linkLabel">Shareable link</label>
+      <input id="linkOutput" type="text" readonly dir="ltr">
+    </div>
+    <div class="dialog-actions">
+      <button id="applyBtn" type="button" class="btn-primary" data-text="placeOnPaper">Seal on paper</button>
+      <button id="copyLinkBtn" type="button" class="btn-secondary" data-text="copyLink">Copy link</button>
+      <button id="clearDraftBtn" type="button" class="btn-ghost" data-text="clear">Clear</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" class="sheet" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <p data-text="helpRead"></p>
+    <p data-text="helpWrite"></p>
+    <p data-text="helpTilt"></p>
+    <p data-text="helpLight"></p>
+    <p data-text="helpPrivacy"></p>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="prism-letter.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=prism-letter&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>

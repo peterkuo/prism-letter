@@ -1,0 +1,3091 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#eae5db">
+  <meta name="apple-mobile-web-app-title" content="Prism Letter">
+  <meta name="description" content="A quiet optical stationery card: write 1–3 hidden lines into a URL hash and let the reader tilt or glide a soft prism beam across cotton paper to reveal them.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Prism Letter">
+  <meta property="og:description" content="Hidden notes on thick cotton paper. Tilt or slide a soft prism beam to read — 100% static, zero uploads.">
+  <meta property="og:url" content="https://peterkuo.github.io/prism-letter/">
+  <title>Prism Letter</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #eae5db;
+  --surface: #f8f5ee;
+  --ink: #2b2e31;
+  --ink-soft: #59554e;
+  --accent: #36454f;
+  --accent-ink: #faf8f4;
+  --line: #d4cdc0;
+  --line-strong: #bdb4a5;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  --beam-x: 50%;
+  --beam-y: 44%;
+  --beam-r: 155px;
+  --beam-soft: 0.42;
+  --paper-base: #f6f3ec;
+  --paper-edge: #e7e0d2;
+  --paper-frame: #c8beac;
+  --ghost-color: rgba(82, 76, 66, 0.048);
+  --ink-revealed: #20252b;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Noto Serif TC", "Songti TC", "Hiragino Mincho ProN", Georgia, serif;
+  font: 100%/1.5 var(--font-ui);
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 68px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 18px; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(14px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background:
+    radial-gradient(circle at 20% 8%, rgba(255, 252, 244, 0.55), transparent 48%),
+    radial-gradient(circle at 82% 92%, rgba(214, 207, 194, 0.45), transparent 52%),
+    var(--bg);
+  overflow-x: hidden;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.error-banner {
+  width: min(100%, 42rem);
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: #462f2c;
+  color: #f8f3ef;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.92rem;
+}
+
+.error-banner[hidden] { display: none; }
+.error-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.error-banner button {
+  min-height: var(--tap-min);
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.shell {
+  width: min(100%, 46rem);
+  flex: 1 0 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(12px, 2.2vh, 22px);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.brand strong {
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.version-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.34em;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+.version-line small { font-size: inherit; }
+.author-mark { opacity: 0.88; }
+
+.top-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button,
+select,
+#offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  color: var(--ink);
+  background: var(--surface);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+button:active { opacity: 0.82; }
+
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 11.5rem;
+  white-space: nowrap;
+  padding: 8px 10px;
+  border-color: var(--line);
+  background: rgba(248, 245, 238, 0.9);
+  font-size: 0.95rem;
+}
+
+#help {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border-color: var(--line);
+  background: rgba(248, 245, 238, 0.9);
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.desk {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.paper-stage {
+  position: relative;
+  width: 100%;
+  max-width: 44rem;
+  min-height: clamp(290px, 56dvh, 470px);
+  border-radius: 6px;
+  background:
+    radial-gradient(ellipse at 50% 42%, var(--paper-base), var(--paper-edge) 125%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.72) inset,
+    0 -1px 0 rgba(78, 69, 55, 0.08) inset,
+    0 22px 48px -28px rgba(45, 40, 32, 0.34),
+    0 6px 14px -8px rgba(45, 40, 32, 0.16);
+  border: 1px solid rgba(112, 102, 86, 0.22);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(28px, 6vw, 60px) clamp(24px, 6vw, 64px);
+  touch-action: none;
+  cursor: crosshair;
+  isolation: isolate;
+}
+
+.paper-stage[data-tint="cotton"] {
+  --paper-base: #f6f3ec;
+  --paper-edge: #e7e0d2;
+  --paper-frame: #c8beac;
+  --ghost-color: rgba(82, 76, 66, 0.048);
+  --ink-revealed: #20252b;
+}
+
+.paper-stage[data-tint="washi"] {
+  --paper-base: #f2ead8;
+  --paper-edge: #e0d2b6;
+  --paper-frame: #baa88c;
+  --ghost-color: rgba(94, 76, 52, 0.052);
+  --ink-revealed: #282118;
+}
+
+.paper-stage[data-tint="mist"] {
+  --paper-base: #edf0f1;
+  --paper-edge: #d8dee0;
+  --paper-frame: #aeb9bd;
+  --ghost-color: rgba(52, 66, 74, 0.05);
+  --ink-revealed: #1d262b;
+}
+
+.paper-stage[data-beam="daylight"] {
+  touch-action: auto;
+  cursor: text;
+}
+
+.paper-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#paperGrain { z-index: 1; opacity: 0.72; }
+.paper-frame {
+  position: absolute;
+  inset: 14px;
+  border: 1px solid var(--paper-frame);
+  opacity: 0.36;
+  pointer-events: none;
+  z-index: 2;
+}
+#prismCanvas { z-index: 3; }
+
+.letter-text {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 26ch;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.32rem, 4.1vw, 1.98rem);
+  line-height: 1.72;
+  letter-spacing: 0.025em;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.letter-ghost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(28px, 6vw, 60px) clamp(24px, 6vw, 64px);
+  max-width: none;
+  color: var(--ghost-color);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.letter-ghost-inner {
+  max-width: 26ch;
+  width: 100%;
+}
+
+.letter-ink-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(28px, 6vw, 60px) clamp(24px, 6vw, 64px);
+  -webkit-mask-image: radial-gradient(
+    circle var(--beam-r) at var(--beam-x) var(--beam-y),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.98) 46%,
+    rgba(0, 0, 0, 0.50) 74%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: radial-gradient(
+    circle var(--beam-r) at var(--beam-x) var(--beam-y),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.98) 46%,
+    rgba(0, 0, 0, 0.50) 74%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.letter-ink {
+  color: var(--ink-revealed);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.paper-stage[data-beam="daylight"] .letter-ink-layer {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.stage-hint {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  text-align: center;
+  padding-inline: 8px;
+  transition: opacity 280ms ease;
+}
+
+.stage-hint.is-quiet { opacity: 0.58; }
+
+.dock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 58px;
+  padding: 8px 6px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: rgba(248, 245, 238, 0.92);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.dock-btn .ico {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.dock-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.dock-btn[aria-pressed="true"],
+.dock-btn[data-mode="daylight"] {
+  background: #e1e6e7;
+  border-color: #7c8d94;
+  color: #1f2b30;
+}
+
+.toast {
+  position: fixed;
+  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  max-width: min(92vw, 28rem);
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: #2b2e31;
+  color: #faf8f4;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 12px 28px -12px rgba(24, 24, 20, 0.5);
+  transition: opacity 220ms ease;
+}
+
+html[dir="rtl"] .toast { transform: translateX(50%); }
+.toast[hidden] { display: none; }
+
+.toast-undo {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  background: transparent;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.toast-undo[hidden] { display: none; }
+
+dialog.sheet {
+  color: var(--ink);
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: 0 24px 64px -20px rgba(32, 29, 24, 0.38);
+}
+
+dialog::backdrop {
+  background: rgba(34, 33, 29, 0.36);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.icon-close {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.dialog-lead {
+  margin: 0 0 12px;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+#noteInput {
+  width: 100%;
+  min-height: 7.5rem;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: #fffdf9;
+  color: var(--ink);
+  font: 1rem/1.6 var(--font-serif);
+  resize: none;
+}
+
+.meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.char-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.line-hint.is-long { color: #7e4b2c; }
+
+.tint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.tint-label {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.tint-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.88rem;
+}
+
+.tint-chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #ece8df;
+  font-weight: 600;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(54, 48, 40, 0.25);
+}
+
+.swatch-cotton { background: #f6f3ec; }
+.swatch-washi { background: #efe3ca; }
+.swatch-mist { background: #e3eaec; }
+
+.link-box {
+  margin-top: 14px;
+  display: grid;
+  gap: 4px;
+}
+
+.link-box[hidden] { display: none; }
+.link-label { font-size: 0.82rem; color: var(--ink-soft); }
+
+#linkOutput {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f1ede5;
+  color: var(--ink);
+  font: 0.82rem/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  padding: 8px 12px;
+}
+
+.btn-secondary {
+  background: #ebe6dc;
+  border-color: var(--line);
+  color: var(--ink);
+  padding: 8px 12px;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-soft);
+  padding: 8px 12px;
+}
+
+dialog h3 { margin: 1.1rem 0 0.25rem; font-size: 0.96rem; }
+dialog p { margin: 0.35rem 0 0.7rem; line-height: 1.6; }
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  padding: 10px 12px;
+  border-color: var(--line);
+  background: #ebe6dc;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-color: var(--line);
+  background: #ebe6dc;
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem; }
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a,
+#allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: #ebe6dc;
+  border: 1px solid var(--line);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: var(--tap-min);
+  text-align: center;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+.footer-links a {
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 420px) {
+  .dialog-actions { grid-template-columns: 1fr 1fr; }
+  .dialog-actions .btn-ghost { grid-column: 1 / -1; }
+  .dock-btn { font-size: 0.78rem; padding: 8px 4px; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .shell { gap: 8px; }
+  .paper-stage { min-height: 195px; padding: 20px 36px; }
+  .dock-btn { flex-direction: row; min-height: 46px; gap: 6px; }
+  .toast { inset-block-end: 66px; }
+}
+
+@media (min-width: 760px) {
+  .paper-stage { min-height: 420px; }
+  .dock { max-width: 34rem; }
+  .dock-btn { flex-direction: row; gap: 8px; min-height: 50px; font-size: 0.92rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="runtimeError">Something went wrong.</span>
+    <div class="error-actions">
+      <button id="errorReload" type="button" data-text="reloadPage">Reload</button>
+      <button id="errorReset" type="button" data-text="resetPrefs">Reset preferences</button>
+    </div>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle" data-text="appName">Prism Letter</strong>
+        <div class="version-line" dir="ltr">
+          <small id="version">v001</small><small class="beta-mark">· Beta</small><small class="author-mark">by TaiOne</small>
+        </div>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="desk" aria-label="Letter">
+      <div id="paperStage" class="paper-stage" data-tint="cotton" data-beam="prism" tabindex="0" role="region" aria-label="Prism letter paper">
+        <canvas id="paperGrain" class="paper-layer" aria-hidden="true"></canvas>
+        <div class="paper-frame" aria-hidden="true"></div>
+        <canvas id="prismCanvas" class="paper-layer" aria-hidden="true"></canvas>
+        <div id="letterGhost" class="letter-text letter-ghost" aria-hidden="true"></div>
+        <div id="letterInkLayer" class="letter-ink-layer">
+          <div id="letterInk" class="letter-text letter-ink"></div>
+        </div>
+      </div>
+      <p id="stageHint" class="stage-hint" data-text="stageHint">Slide across the paper, or tilt your phone to borrow light.</p>
+    </section>
+
+    <nav class="dock" aria-label="Controls">
+      <button id="writeBtn" type="button" class="dock-btn dock-primary">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l4 4"/></svg>
+        <span data-text="write">Write</span>
+      </button>
+      <button id="tiltBtn" type="button" class="dock-btn" aria-pressed="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 12h2M19 12h2M12 17h.01"/></svg>
+        <span data-text="tilt">Tilt</span>
+      </button>
+      <button id="beamBtn" type="button" class="dock-btn" data-mode="prism">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,4 20,18 4,18"/><path d="M2 13l7-2M16 11l6-2M17 13l5 1M17.5 15.5l4.5 2"/></svg>
+        <span id="beamLabel" data-text="beamPrism">Prism</span>
+      </button>
+      <button id="shareBtn" type="button" class="dock-btn">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        <span data-text="share">Share</span>
+      </button>
+    </nav>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+  </div>
+
+  <dialog id="writeDialog" class="sheet" aria-labelledby="writeTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="writeTitle" data-text="writeTitle">Write a hidden note</h2>
+      <button id="writeClose" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-lead" data-text="writeLead">Keep it to 1–3 quiet lines. Everything lives inside the link fragment — nothing is uploaded.</p>
+    <label for="noteInput" class="sr-only" data-text="noteLabel">Message</label>
+    <textarea id="noteInput" rows="4" maxlength="240" spellcheck="true" placeholder="Write something worth finding…"></textarea>
+    <div class="meta-row">
+      <span id="lineHint" class="line-hint" data-text="lineHint">1–3 lines read best on paper.</span>
+      <span id="charCount" class="char-count" dir="ltr">0 / 240</span>
+    </div>
+    <div class="tint-row" role="group" aria-labelledby="tintLabel">
+      <span id="tintLabel" class="tint-label" data-text="paperLabel">Paper</span>
+      <div class="tint-chips">
+        <button type="button" class="tint-chip" data-tint="cotton" aria-pressed="true">
+          <span class="swatch swatch-cotton" aria-hidden="true"></span>
+          <span data-text="tintCotton">Cotton</span>
+        </button>
+        <button type="button" class="tint-chip" data-tint="washi" aria-pressed="false">
+          <span class="swatch swatch-washi" aria-hidden="true"></span>
+          <span data-text="tintWashi">Washi</span>
+        </button>
+        <button type="button" class="tint-chip" data-tint="mist" aria-pressed="false">
+          <span class="swatch swatch-mist" aria-hidden="true"></span>
+          <span data-text="tintMist">Mist</span>
+        </button>
+      </div>
+    </div>
+    <div id="linkBox" class="link-box" hidden>
+      <label for="linkOutput" class="link-label" data-text="linkLabel">Shareable link</label>
+      <input id="linkOutput" type="text" readonly dir="ltr">
+    </div>
+    <div class="dialog-actions">
+      <button id="applyBtn" type="button" class="btn-primary" data-text="placeOnPaper">Seal on paper</button>
+      <button id="copyLinkBtn" type="button" class="btn-secondary" data-text="copyLink">Copy link</button>
+      <button id="clearDraftBtn" type="button" class="btn-ghost" data-text="clear">Clear</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" class="sheet" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <p data-text="helpRead"></p>
+    <p data-text="helpWrite"></p>
+    <p data-text="helpTilt"></p>
+    <p data-text="helpLight"></p>
+    <p data-text="helpPrivacy"></p>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=prism-letter&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appName": "Prism Letter",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "stageLabel": "Cotton paper with hidden note. Slide across the sheet, use arrow keys, or switch Light mode to Daylight to read in full.",
+    "stageHint": "Slide across the paper, or tilt your phone to borrow light.",
+    "sampleLetter": "Some lines sit too bright in plain sight.\nFolded into paper, waiting for your light.",
+    "write": "Write",
+    "tilt": "Tilt",
+    "beamPrism": "Prism",
+    "beamLantern": "Wide",
+    "beamDaylight": "Lit",
+    "share": "Share",
+    "undo": "Undo",
+    "clear": "Clear",
+    "writeTitle": "Write a hidden note",
+    "writeLead": "Keep it to 1–3 quiet lines. Everything lives inside the link fragment — nothing is uploaded.",
+    "noteLabel": "Message",
+    "notePlaceholder": "Write something worth finding…",
+    "lineHint": "1–3 lines read best on paper.",
+    "lineLongHint": "More than 3 lines may feel crowded on small screens.",
+    "paperLabel": "Paper",
+    "tintCotton": "Cotton",
+    "tintWashi": "Washi",
+    "tintMist": "Mist",
+    "linkLabel": "Shareable link",
+    "placeOnPaper": "Seal on paper",
+    "copyLink": "Copy link",
+    "tiltOn": "Tilt light enabled. Gently angle your phone.",
+    "tiltOff": "Tilt light turned off.",
+    "tiltUnavailable": "No tilt sensor available here. Slide across the paper or use arrow keys.",
+    "tiltDenied": "Motion permission was declined. Slide across the paper instead.",
+    "linkCopied": "Link copied.",
+    "copyFailed": "Copy unavailable. Select the link field below.",
+    "emptyNote": "Write a line first.",
+    "invalidHash": "This link could not be decoded. Showing the sample note.",
+    "sealedToast": "Sealed on paper. Share the link when ready.",
+    "clearedToast": "Draft cleared.",
+    "sharedTitle": "Prism Letter",
+    "runtimeError": "Something went wrong.",
+    "reloadPage": "Reload",
+    "resetPrefs": "Reset preferences",
+    "helpRead": "Reading: Slide a finger or cursor across the cotton paper to sweep the prism beam and reveal the hidden ink. On desktop you can also focus the sheet and press arrow keys.",
+    "helpWrite": "Writing: Tap Write, enter 1–3 short lines, pick a paper tone, and tap Seal on paper or Copy link. Anyone who opens the link receives the hidden sheet.",
+    "helpTilt": "Tilt sensor: Tap Tilt on supported phones to steer the light by angle. On iOS, Safari asks for motion permission once. Tilt requires HTTPS on modern mobile browsers; otherwise touch glide works immediately.",
+    "helpLight": "Light modes: Tap Prism to cycle between focused Prism dispersion, Wide soft light, and full Lit daylight (for effortless reading and copying text).",
+    "helpPrivacy": "Privacy: The note is stored only inside the URL fragment (#m=...) and is never sent to a server or analytics. Visual dimming is poetic obfuscation, not cryptographic encryption — do not place passwords or sensitive secrets in links.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appName": "借一道光",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "stageLabel": "藏有暗信的厚磅棉紙。滑過紙面、使用方向鍵，或將光束切換為「全亮」即可完整閱讀。",
+    "stageHint": "滑過紙面，或微傾手機借一道光。",
+    "sampleLetter": "有些話放在陽光下太直白，\n摺進紙裡，等你慢慢找。",
+    "write": "寫信",
+    "tilt": "傾斜",
+    "beamPrism": "稜鏡",
+    "beamLantern": "柔光",
+    "beamDaylight": "全亮",
+    "share": "分享",
+    "undo": "復原",
+    "clear": "清除",
+    "writeTitle": "寫一封暗信",
+    "writeLead": "留 1～3 句短話即可。內容只存在連結片段（#）裡，完全不會上傳伺服器。",
+    "noteLabel": "信件內容",
+    "notePlaceholder": "寫下值得慢慢找出來的話…",
+    "lineHint": "1～3 行在紙面上最剛好。",
+    "lineLongHint": "超過 3 行在小螢幕上可能較擁擠。",
+    "paperLabel": "紙質",
+    "tintCotton": "棉紙",
+    "tintWashi": "和紙",
+    "tintMist": "霧灰",
+    "linkLabel": "專屬連結",
+    "placeOnPaper": "封入紙面",
+    "copyLink": "複製連結",
+    "tiltOn": "已開啟傾斜控光，輕輕轉動手機試試。",
+    "tiltOff": "已關閉傾斜控光。",
+    "tiltUnavailable": "此裝置無法使用陀螺儀，請直接滑過紙面或使用方向鍵。",
+    "tiltDenied": "未取得動態感測權限，請改用手指滑過紙面。",
+    "linkCopied": "已複製連結。",
+    "copyFailed": "無法自動複製，請手動選取下方連結。",
+    "emptyNote": "請先寫下一句話。",
+    "invalidHash": "這個連結無法解析，先為你顯示範例信。",
+    "sealedToast": "已封入紙面，隨時可點分享送出。",
+    "clearedToast": "已清空草稿。",
+    "sharedTitle": "借一道光",
+    "runtimeError": "畫面發生預期外的錯誤。",
+    "reloadPage": "重新載入",
+    "resetPrefs": "重設偏好",
+    "helpRead": "讀信：用手指或滑鼠輕輕滑過紙面，稜鏡光束照亮處文字才會顯影。電腦上也能點一下紙面後用方向鍵移動光斑。",
+    "helpWrite": "寫信：點「寫信」，輸入 1～3 句悄悄話並選紙質，再按「封入紙面」或「複製連結」。收到連結的人打開後就會看見待找光的素面信紙。",
+    "helpTilt": "傾斜控光：在支援陀螺儀的手機點「傾斜」，即可微傾手機移動光斑。iOS 會在點擊當下詢問動態權限；現代手機瀏覽器須在 HTTPS 網址下才能啟用傾斜，否則請直接滑動。",
+    "helpLight": "光束切換：點「稜鏡」可在稜鏡色散光斑、較寬柔光與全亮閱讀（方便長按選字複製）之間切換。",
+    "helpPrivacy": "隱私與限制：文字只編碼於網址 # 片段中，不上傳伺服器也不進入瀏覽統計。視覺低對比僅供詩意閱讀體驗，並非密碼學加密，請勿放密碼或機密資料。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appName": "借一道光",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "stageLabel": "藏有暗信的厚磅棉纸。滑过纸面、使用方向键，或将光束切换为“全亮”即可完整阅读。",
+    "stageHint": "滑过纸面，或微倾手机借一道光。",
+    "sampleLetter": "有些话放在阳光下太直白，\n折进纸里，等你慢慢找。",
+    "write": "写信",
+    "tilt": "倾斜",
+    "beamPrism": "棱镜",
+    "beamLantern": "柔光",
+    "beamDaylight": "全亮",
+    "share": "分享",
+    "undo": "撤销",
+    "clear": "清除",
+    "writeTitle": "写一封暗信",
+    "writeLead": "留 1～3 句短话即可。内容仅存于链接片段（#），不会上传服务器。",
+    "noteLabel": "信件内容",
+    "notePlaceholder": "写下值得慢慢找出来的话…",
+    "lineHint": "1～3 行在纸面上最舒展。",
+    "lineLongHint": "超过 3 行在小屏上可能偏拥挤。",
+    "paperLabel": "纸质",
+    "tintCotton": "棉纸",
+    "tintWashi": "和纸",
+    "tintMist": "雾灰",
+    "linkLabel": "专属链接",
+    "placeOnPaper": "封入纸面",
+    "copyLink": "复制链接",
+    "tiltOn": "已开启倾斜控光，轻轻转动手机。",
+    "tiltOff": "已关闭倾斜控光。",
+    "tiltUnavailable": "当前设备不支持陀螺仪，请直接滑过纸面或使用方向键。",
+    "tiltDenied": "未获得运动权限，请改用手指滑过纸面。",
+    "linkCopied": "已复制链接。",
+    "copyFailed": "无法自动复制，请手动选取下方链接。",
+    "emptyNote": "请先写下一句话。",
+    "invalidHash": "此链接无法解析，先为你显示示例信。",
+    "sealedToast": "已封入纸面，随时可点分享送出。",
+    "clearedToast": "已清空草稿。",
+    "sharedTitle": "借一道光",
+    "runtimeError": "页面发生意外错误。",
+    "reloadPage": "重新加载",
+    "resetPrefs": "重置偏好",
+    "helpRead": "读信：用手指或鼠标滑过纸面，棱镜光束照亮处文字才会显影。电脑上也可聚焦纸面后用方向键移动光斑。",
+    "helpWrite": "写信：点“写信”，输入 1～3 句悄悄话并选择纸质，再点“封入纸面”或“复制链接”。",
+    "helpTilt": "倾斜控光：在支持陀螺仪的手机点“倾斜”，需在 HTTPS 下授权使用；否则直接滑动即可。",
+    "helpLight": "光束切换：在棱镜色散、柔光与全亮阅读间切换。",
+    "helpPrivacy": "隐私：内容只保存在网址 # 片段中，不上传服务器或统计。低对比仅作诗意效果，并非加密，请勿放密码。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "appName": "光の便箋",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "stageLabel": "隠し文字の棉紙。なぞるか矢印キーで光を動かし、「全点灯」で全文を表示できます。",
+    "stageHint": "紙面をなぞるか、スマホを傾けて光を当てます。",
+    "sampleLetter": "明るい場所では少し素直すぎる言葉を、\n紙に畳んで、光が触れるのを待っています。",
+    "write": "書く",
+    "tilt": "傾き",
+    "beamPrism": "分光",
+    "beamLantern": "柔光",
+    "beamDaylight": "全灯",
+    "share": "共有",
+    "undo": "戻す",
+    "clear": "クリア",
+    "writeTitle": "秘密のひと言を書く",
+    "writeLead": "1〜3行がきれいにおさまります。本文はリンクの # 以降にのみ含まれ、送信されません。",
+    "noteLabel": "メッセージ",
+    "notePlaceholder": "見つけてほしい言葉を…",
+    "lineHint": "1〜3行が読みやすい長さです。",
+    "lineLongHint": "4行以上は小さい画面で詰まることがあります。",
+    "paperLabel": "紙",
+    "tintCotton": "コットン",
+    "tintWashi": "和紙",
+    "tintMist": "霧灰",
+    "linkLabel": "共有リンク",
+    "placeOnPaper": "紙に封じる",
+    "copyLink": "リンクをコピー",
+    "tiltOn": "傾きセンサーを有効にしました。",
+    "tiltOff": "傾きセンサーをオフにしました。",
+    "tiltUnavailable": "この端末では傾きセンサーを使えません。指や矢印キーで操作してください。",
+    "tiltDenied": "モーション権限が許可されませんでした。",
+    "linkCopied": "リンクをコピーしました。",
+    "copyFailed": "下のリンクを手動でコピーしてください。",
+    "emptyNote": "先に文字を入力してください。",
+    "invalidHash": "リンクを読み取れなかったため、見本を表示します。",
+    "sealedToast": "紙に封じました。共有できます。",
+    "clearedToast": "下書きを消去しました。",
+    "sharedTitle": "光の便箋",
+    "runtimeError": "予期しないエラーが発生しました。",
+    "reloadPage": "再読み込み",
+    "resetPrefs": "設定を初期化",
+    "helpRead": "紙面を指やカーソルでなぞると光が当たった文字だけ浮かびます。",
+    "helpWrite": "「書く」で1〜3行を入力し、「紙に封じる」または「リンクをコピー」で送れます。",
+    "helpTilt": "対応スマホでは「傾き」で光を動かせます（HTTPS環境が必要）。",
+    "helpLight": "光モードは分光・柔光・全灯を切り替えられます。",
+    "helpPrivacy": "本文はURLフラグメント(#m=...)にのみ保持され、サーバーへ送信されません。暗号化ではないため機密情報は入れないでください。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "moreApps": "TaiOne のほかのアプリを見る ↗",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "appName": "빛의 편지",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "stageLabel": "숨겨진 글이 담긴 코튼지입니다. 문지르거나 화살표 키로 빛을 비추고 전체 보기로 전환할 수 있습니다.",
+    "stageHint": "종이를 문지르거나 휴대폰을 기울여 빛을 비춰보세요.",
+    "sampleLetter": "밝은 곳에 두기엔 조금 솔직한 말을\n종이에 접어 빛이 닿기를 기다립니다.",
+    "write": "쓰기",
+    "tilt": "기울기",
+    "beamPrism": "프리즘",
+    "beamLantern": "넓은빛",
+    "beamDaylight": "전체",
+    "share": "공유",
+    "undo": "실행 취소",
+    "clear": "초기화",
+    "writeTitle": "숨은 쪽지 쓰기",
+    "writeLead": "1~3줄이 가장 잘 읽힙니다. 내용은 링크 # 뒤에만 담기며 서버에 전송되지 않습니다.",
+    "noteLabel": "메시지",
+    "notePlaceholder": "빛으로 찾아볼 말을 남겨보세요…",
+    "lineHint": "1~3줄을 권장합니다.",
+    "lineLongHint": "4줄 이상은 작은 화면에서 좁을 수 있습니다.",
+    "paperLabel": "종이",
+    "tintCotton": "코튼",
+    "tintWashi": "한지빛",
+    "tintMist": "안개",
+    "linkLabel": "공유 링크",
+    "placeOnPaper": "종이에 담기",
+    "copyLink": "링크 복사",
+    "tiltOn": "기울기 조명을 켰습니다.",
+    "tiltOff": "기울기 조명을 껐습니다.",
+    "tiltUnavailable": "기울기 센서를 사용할 수 없습니다. 손가락이나 화살표 키를 사용하세요.",
+    "tiltDenied": "모션 권한이 거부되었습니다.",
+    "linkCopied": "링크를 복사했습니다.",
+    "copyFailed": "아래 링크를 직접 복사하세요.",
+    "emptyNote": "먼저 한 줄을 입력하세요.",
+    "invalidHash": "링크를 읽지 못해 예시 편지를 보여드립니다.",
+    "sealedToast": "종이에 담았습니다.",
+    "clearedToast": "초안을 지웠습니다.",
+    "sharedTitle": "빛의 편지",
+    "runtimeError": "문제가 발생했습니다.",
+    "reloadPage": "새로고침",
+    "resetPrefs": "설정 초기화",
+    "helpRead": "종이를 문지르면 프리즘 빛이 닿는 곳의 글씨만 나타납니다.",
+    "helpWrite": "쓰기를 눌러 1~3줄을 작성한 뒤 링크를 공유하세요.",
+    "helpTilt": "지원되는 휴대폰에서 기울기로 빛을 움직일 수 있습니다(HTTPS 필요).",
+    "helpLight": "프리즘, 넓은빛, 전체 밝기를 전환할 수 있습니다.",
+    "helpPrivacy": "내용은 URL 조각(#m=...)에만 저장되며 서버로 전송되지 않습니다. 암호화는 아니므로 비밀번호를 넣지 마세요.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "appName": "Carta de Prisma",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "stageLabel": "Papel de algodón con mensaje oculto. Desliza para pasar la luz o cambia a luz plena.",
+    "stageHint": "Desliza sobre el papel o inclina el teléfono.",
+    "sampleLetter": "Algunas líneas resultan demasiado claras a plena luz.\nPlegadas en el papel, esperan tu rayo.",
+    "write": "Escribir",
+    "tilt": "Inclinar",
+    "beamPrism": "Prisma",
+    "beamLantern": "Amplia",
+    "beamDaylight": "Luz",
+    "share": "Compartir",
+    "undo": "Deshacer",
+    "clear": "Borrar",
+    "writeTitle": "Escribir nota oculta",
+    "writeLead": "De 1 a 3 líneas. Todo queda en el fragmento (#) del enlace; nada se sube.",
+    "noteLabel": "Mensaje",
+    "notePlaceholder": "Escribe algo digno de encontrar…",
+    "lineHint": "1–3 líneas se leen mejor.",
+    "lineLongHint": "Más de 3 líneas pueden quedar apretadas.",
+    "paperLabel": "Papel",
+    "tintCotton": "Algodón",
+    "tintWashi": "Washi",
+    "tintMist": "Bruma",
+    "linkLabel": "Enlace para compartir",
+    "placeOnPaper": "Sellar en papel",
+    "copyLink": "Copiar enlace",
+    "tiltOn": "Inclinación activada.",
+    "tiltOff": "Inclinación desactivada.",
+    "tiltUnavailable": "Sin sensor de inclinación. Desliza sobre el papel.",
+    "tiltDenied": "Permiso de movimiento denegado.",
+    "linkCopied": "Enlace copiado.",
+    "copyFailed": "Copia el enlace manualmente abajo.",
+    "emptyNote": "Escribe primero una línea.",
+    "invalidHash": "No se pudo leer el enlace. Mostrando ejemplo.",
+    "sealedToast": "Sellado en el papel.",
+    "clearedToast": "Borrador borrado.",
+    "sharedTitle": "Carta de Prisma",
+    "runtimeError": "Algo salió mal.",
+    "reloadPage": "Recargar",
+    "resetPrefs": "Restablecer",
+    "helpRead": "Desliza el dedo o el cursor para revelar la tinta bajo el haz de luz.",
+    "helpWrite": "Escribe de 1 a 3 líneas y comparte el enlace generado.",
+    "helpTilt": "Usa Inclinar en teléfonos compatibles (requiere HTTPS).",
+    "helpLight": "Alterna entre Prisma, luz amplia y lectura completa.",
+    "helpPrivacy": "El texto solo vive en #m=... y no se envía a servidores. No es cifrado real.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "moreApps": "Más apps de TaiOne ↗",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "appName": "Carta de Prisma",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "stageLabel": "Papel de algodão com mensagem oculta. Deslize para iluminar ou mude para luz total.",
+    "stageHint": "Deslize no papel ou incline o celular.",
+    "sampleLetter": "Algumas linhas ficam claras demais sob sol direto.\nDobradas no papel, esperam pela sua luz.",
+    "write": "Escrever",
+    "tilt": "Inclinar",
+    "beamPrism": "Prisma",
+    "beamLantern": "Ampla",
+    "beamDaylight": "Luz",
+    "share": "Compartilhar",
+    "undo": "Desfazer",
+    "clear": "Limpar",
+    "writeTitle": "Escrever nota oculta",
+    "writeLead": "De 1 a 3 linhas. Tudo fica apenas no fragmento (#) do link.",
+    "noteLabel": "Mensagem",
+    "notePlaceholder": "Escreva algo para descobrir…",
+    "lineHint": "1–3 linhas funcionam melhor.",
+    "lineLongHint": "Mais de 3 linhas podem ficar apertadas.",
+    "paperLabel": "Papel",
+    "tintCotton": "Algodão",
+    "tintWashi": "Washi",
+    "tintMist": "Névoa",
+    "linkLabel": "Link compartilhável",
+    "placeOnPaper": "Selar no papel",
+    "copyLink": "Copiar link",
+    "tiltOn": "Inclinação ativada.",
+    "tiltOff": "Inclinação desativada.",
+    "tiltUnavailable": "Sensor de inclinação indisponível.",
+    "tiltDenied": "Permissão de movimento recusada.",
+    "linkCopied": "Link copiado.",
+    "copyFailed": "Copie o link abaixo manualmente.",
+    "emptyNote": "Escreva uma linha primeiro.",
+    "invalidHash": "Não foi possível ler o link. Exibindo exemplo.",
+    "sealedToast": "Selado no papel.",
+    "clearedToast": "Rascunho limpo.",
+    "sharedTitle": "Carta de Prisma",
+    "runtimeError": "Algo deu errado.",
+    "reloadPage": "Recarregar",
+    "resetPrefs": "Redefinir",
+    "helpRead": "Deslize o dedo ou cursor para revelar a tinta.",
+    "helpWrite": "Escreva 1–3 linhas e compartilhe o link.",
+    "helpTilt": "Use Inclinar em celulares compatíveis (HTTPS).",
+    "helpLight": "Alterne entre Prisma, ampla e leitura total.",
+    "helpPrivacy": "Guardado só em #m=..., sem envio ao servidor. Não é criptografia.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "appName": "Lettre Prisme",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "stageLabel": "Papier coton avec message caché. Glissez pour éclairer ou passez en plein jour.",
+    "stageHint": "Glissez sur le papier ou inclinez le téléphone.",
+    "sampleLetter": "Certains mots sont trop directs en plein jour.\nPliés dans le papier, ils attendent votre lumière.",
+    "write": "Écrire",
+    "tilt": "Incliner",
+    "beamPrism": "Prisme",
+    "beamLantern": "Large",
+    "beamDaylight": "Clair",
+    "share": "Partager",
+    "undo": "Annuler",
+    "clear": "Effacer",
+    "writeTitle": "Écrire un mot caché",
+    "writeLead": "1 à 3 lignes. Tout reste dans le fragment (#) du lien, sans envoi.",
+    "noteLabel": "Message",
+    "notePlaceholder": "Écrivez quelques mots à découvrir…",
+    "lineHint": "1 à 3 lignes tiennent le mieux.",
+    "lineLongHint": "Plus de 3 lignes peuvent être serrées.",
+    "paperLabel": "Papier",
+    "tintCotton": "Coton",
+    "tintWashi": "Washi",
+    "tintMist": "Brume",
+    "linkLabel": "Lien à partager",
+    "placeOnPaper": "Sceller sur papier",
+    "copyLink": "Copier le lien",
+    "tiltOn": "Inclinaison activée.",
+    "tiltOff": "Inclinaison désactivée.",
+    "tiltUnavailable": "Capteur indisponible. Glissez sur le papier.",
+    "tiltDenied": "Autorisation refusée.",
+    "linkCopied": "Lien copié.",
+    "copyFailed": "Copiez le lien manuellement.",
+    "emptyNote": "Écrivez d’abord une ligne.",
+    "invalidHash": "Lien illisible. Exemple affiché.",
+    "sealedToast": "Scellé sur le papier.",
+    "clearedToast": "Brouillon effacé.",
+    "sharedTitle": "Lettre Prisme",
+    "runtimeError": "Une erreur est survenue.",
+    "reloadPage": "Recharger",
+    "resetPrefs": "Réinitialiser",
+    "helpRead": "Glissez le doigt ou la souris pour révéler l’encre sous le prisme.",
+    "helpWrite": "Écrivez 1 à 3 lignes et partagez le lien.",
+    "helpTilt": "Activez Incliner sur mobile compatible (HTTPS).",
+    "helpLight": "Changez entre Prisme, Large et Clair.",
+    "helpPrivacy": "Le texte reste dans #m=..., sans serveur ni chiffrement fort.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "moreApps": "Autres apps de TaiOne ↗",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appName": "Prismenbrief",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "stageLabel": "Baumwollpapier mit verborgener Notiz. Zum Lesen wischen oder auf Hell schalten.",
+    "stageHint": "Über das Papier streichen oder das Handy neigen.",
+    "sampleLetter": "Manche Zeilen sind bei vollem Licht zu laut.\nIm Papier gefaltet, warten sie auf deinen Strahl.",
+    "write": "Schreiben",
+    "tilt": "Neigen",
+    "beamPrism": "Prisma",
+    "beamLantern": "Weit",
+    "beamDaylight": "Hell",
+    "share": "Teilen",
+    "undo": "Rückgängig",
+    "clear": "Löschen",
+    "writeTitle": "Verborgene Notiz schreiben",
+    "writeLead": "1–3 ruhige Zeilen. Alles steckt im Link-Fragment (#) ohne Upload.",
+    "noteLabel": "Nachricht",
+    "notePlaceholder": "Etwas schreiben, das entdeckt werden will…",
+    "lineHint": "1–3 Zeilen lesen sich am schönsten.",
+    "lineLongHint": "Mehr als 3 Zeilen wirken auf kleinen Displays eng.",
+    "paperLabel": "Papier",
+    "tintCotton": "Baumwolle",
+    "tintWashi": "Washi",
+    "tintMist": "Nebel",
+    "linkLabel": "Teilbarer Link",
+    "placeOnPaper": "Versiegeln",
+    "copyLink": "Link kopieren",
+    "tiltOn": "Neigungslicht aktiviert.",
+    "tiltOff": "Neigungslicht aus.",
+    "tiltUnavailable": "Kein Neigungssensor verfügbar.",
+    "tiltDenied": "Bewegungsfreigabe abgelehnt.",
+    "linkCopied": "Link kopiert.",
+    "copyFailed": "Link unten manuell kopieren.",
+    "emptyNote": "Zuerst eine Zeile eingeben.",
+    "invalidHash": "Link nicht lesbar. Beispiel wird gezeigt.",
+    "sealedToast": "Auf Papier versiegelt.",
+    "clearedToast": "Entwurf geleert.",
+    "sharedTitle": "Prismenbrief",
+    "runtimeError": "Etwas ist schiefgelaufen.",
+    "reloadPage": "Neu laden",
+    "resetPrefs": "Zurücksetzen",
+    "helpRead": "Mit Finger oder Maus über das Papier gleiten, um die Schrift im Licht zu sehen.",
+    "helpWrite": "1–3 Zeilen verfassen und den Link teilen.",
+    "helpTilt": "Neigen funktioniert auf kompatiblen Smartphones (HTTPS).",
+    "helpLight": "Wechsle zwischen Prisma, Weit und Hell.",
+    "helpPrivacy": "Text liegt nur in #m=..., kein Server-Upload, keine Verschlüsselung.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "appName": "Lettera Prisma",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "stageLabel": "Carta di cotone con nota nascosta. Scorri per illuminare o passa a piena luce.",
+    "stageHint": "Scorri sul foglio o inclina il telefono.",
+    "sampleLetter": "Alcune frasi sono troppo chiare alla luce diretta.\nPiegate nella carta, attendono il tuo raggio.",
+    "write": "Scrivi",
+    "tilt": "Inclina",
+    "beamPrism": "Prisma",
+    "beamLantern": "Ampia",
+    "beamDaylight": "Luce",
+    "share": "Condividi",
+    "undo": "Annulla",
+    "clear": "Azzera",
+    "writeTitle": "Scrivi una nota nascosta",
+    "writeLead": "1–3 righe. Tutto resta nel frammento (#) del link.",
+    "noteLabel": "Messaggio",
+    "notePlaceholder": "Scrivi qualcosa da scoprire…",
+    "lineHint": "1–3 righe sono ideali.",
+    "lineLongHint": "Oltre 3 righe lo spazio può stringersi.",
+    "paperLabel": "Carta",
+    "tintCotton": "Cotone",
+    "tintWashi": "Washi",
+    "tintMist": "Nebbia",
+    "linkLabel": "Link da condividere",
+    "placeOnPaper": "Sigilla",
+    "copyLink": "Copia link",
+    "tiltOn": "Inclinazione attiva.",
+    "tiltOff": "Inclinazione spenta.",
+    "tiltUnavailable": "Sensore non disponibile.",
+    "tiltDenied": "Permesso negato.",
+    "linkCopied": "Link copiato.",
+    "copyFailed": "Copia il link manualmente.",
+    "emptyNote": "Scrivi prima una riga.",
+    "invalidHash": "Link non leggibile. Mostro l’esempio.",
+    "sealedToast": "Sigillato sulla carta.",
+    "clearedToast": "Bozza svuotata.",
+    "sharedTitle": "Lettera Prisma",
+    "runtimeError": "Qualcosa è andato storto.",
+    "reloadPage": "Ricarica",
+    "resetPrefs": "Ripristina",
+    "helpRead": "Scorri dito o cursore per far affiorare l’inchiostro.",
+    "helpWrite": "Scrivi 1–3 righe e condividi il link.",
+    "helpTilt": "Usa Inclina su smartphone compatibili (HTTPS).",
+    "helpLight": "Alterna tra Prisma, Ampia e Luce.",
+    "helpPrivacy": "Solo in #m=..., nessun server, nessuna crittografia forte.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "moreApps": "Altre app di TaiOne ↗",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "appName": "Письмо призмы",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "stageLabel": "Хлопковая бумага со скрытым текстом. Проведите лучом света или включите полный свет.",
+    "stageHint": "Проведите по бумаге или наклоните телефон.",
+    "sampleLetter": "Некоторые слова слишком громкие на прямом свету.\nСложенные в бумагу, они ждут вашего луча.",
+    "write": "Написать",
+    "tilt": "Наклон",
+    "beamPrism": "Призма",
+    "beamLantern": "Шире",
+    "beamDaylight": "Свет",
+    "share": "Поделиться",
+    "undo": "Отменить",
+    "clear": "Сброс",
+    "writeTitle": "Скрытая записка",
+    "writeLead": "1–3 строки. Всё хранится только в фрагменте (#) ссылки.",
+    "noteLabel": "Сообщение",
+    "notePlaceholder": "Напишите пару строк…",
+    "lineHint": "Лучше всего 1–3 строки.",
+    "lineLongHint": "Больше 3 строк может быть тесно.",
+    "paperLabel": "Бумага",
+    "tintCotton": "Хлопок",
+    "tintWashi": "Васи",
+    "tintMist": "Туман",
+    "linkLabel": "Ссылка",
+    "placeOnPaper": "На бумагу",
+    "copyLink": "Копировать",
+    "tiltOn": "Наклон включён.",
+    "tiltOff": "Наклон выключен.",
+    "tiltUnavailable": "Датчик наклона недоступен.",
+    "tiltDenied": "Доступ отклонён.",
+    "linkCopied": "Ссылка скопирована.",
+    "copyFailed": "Скопируйте ссылку вручную.",
+    "emptyNote": "Сначала напишите строку.",
+    "invalidHash": "Не удалось прочитать ссылку.",
+    "sealedToast": "Сохранено на бумаге.",
+    "clearedToast": "Черновик очищен.",
+    "sharedTitle": "Письмо призмы",
+    "runtimeError": "Произошла ошибка.",
+    "reloadPage": "Обновить",
+    "resetPrefs": "Сбросить",
+    "helpRead": "Проведите пальцем или мышью, чтобы проявить текст.",
+    "helpWrite": "Напишите 1–3 строки и поделитесь ссылкой.",
+    "helpTilt": "Наклон работает на телефонах по HTTPS.",
+    "helpLight": "Переключайте режимы света: Призма, Шире, Свет.",
+    "helpPrivacy": "Текст только в #m=..., без отправки и шифрования.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appName": "Prizma Mektup",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "stageLabel": "Gizli notlu pamuk kâğıt. Işığı gezdirin veya tam ışık moduna geçin.",
+    "stageHint": "Kâğıtta kaydırın veya telefonu eğin.",
+    "sampleLetter": "Bazı sözler gün ışığında fazlaca açıktır.\nKâğıda katlanmış, ışığını bekliyor.",
+    "write": "Yaz",
+    "tilt": "Eğim",
+    "beamPrism": "Prizma",
+    "beamLantern": "Geniş",
+    "beamDaylight": "Açık",
+    "share": "Paylaş",
+    "undo": "Geri al",
+    "clear": "Sıfırla",
+    "writeTitle": "Gizli not yaz",
+    "writeLead": "1–3 satır. Her şey bağlantıdaki # bölümünde kalır.",
+    "noteLabel": "Mesaj",
+    "notePlaceholder": "Bulunmaya değer bir şey yaz…",
+    "lineHint": "1–3 satır en iyi sonucu verir.",
+    "lineLongHint": "3 satırdan fazlası sıkışabilir.",
+    "paperLabel": "Kâğıt",
+    "tintCotton": "Pamuk",
+    "tintWashi": "Washi",
+    "tintMist": "Sis",
+    "linkLabel": "Paylaşım bağlantısı",
+    "placeOnPaper": "Kâğıda mühürle",
+    "copyLink": "Bağlantıyı kopyala",
+    "tiltOn": "Eğim ışığı açıldı.",
+    "tiltOff": "Eğim ışığı kapatıldı.",
+    "tiltUnavailable": "Eğim sensörü kullanılamıyor.",
+    "tiltDenied": "Hareket izni reddedildi.",
+    "linkCopied": "Bağlantı kopyalandı.",
+    "copyFailed": "Bağlantıyı elle kopyalayın.",
+    "emptyNote": "Önce bir satır yazın.",
+    "invalidHash": "Bağlantı okunamadı.",
+    "sealedToast": "Kâğıda mühürlendi.",
+    "clearedToast": "Taslak temizlendi.",
+    "sharedTitle": "Prizma Mektup",
+    "runtimeError": "Bir hata oluştu.",
+    "reloadPage": "Yenile",
+    "resetPrefs": "Sıfırla",
+    "helpRead": "Yazıyı ortaya çıkarmak için parmağınızı veya imleci kaydırın.",
+    "helpWrite": "1–3 satır yazıp bağlantıyı paylaşın.",
+    "helpTilt": "Uyumlu telefonlarda Eğim kullanılabilir (HTTPS).",
+    "helpLight": "Prizma, Geniş ve Açık ışık arasında geçiş yapın.",
+    "helpPrivacy": "Metin yalnızca #m=... içindedir, sunucuya gitmez.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "appName": "رسالة المنشور",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "stageLabel": "ورقة قطنية تحمل رسالة مخفية. مرّر الضوء أو اختر الإضاءة الكاملة.",
+    "stageHint": "مرّر على الورقة أو أمل الهاتف لإضاءة الحبر.",
+    "sampleLetter": "بعض الكلمات واضحة أكثر مما ينبغي تحت الشمس.\nمطوية في الورقة، تنتظر ضوءك.",
+    "write": "كتابة",
+    "tilt": "إمالة",
+    "beamPrism": "منشور",
+    "beamLantern": "واسع",
+    "beamDaylight": "كامل",
+    "share": "مشاركة",
+    "undo": "تراجع",
+    "clear": "مسح",
+    "writeTitle": "اكتب رسالة مخفية",
+    "writeLead": "سطر إلى 3 أسطر. النص يبقى داخل جزء الرابط (#) دون أي رفع.",
+    "noteLabel": "الرسالة",
+    "notePlaceholder": "اكتب كلمات تستحق الاكتشاف…",
+    "lineHint": "١–٣ أسطر تبدو الأفضل.",
+    "lineLongHint": "أكثر من ٣ أسطر قد تبدو مزدحمة.",
+    "paperLabel": "الورق",
+    "tintCotton": "قطني",
+    "tintWashi": "واشي",
+    "tintMist": "ضبابي",
+    "linkLabel": "رابط المشاركة",
+    "placeOnPaper": "ختم على الورقة",
+    "copyLink": "نسخ الرابط",
+    "tiltOn": "تم تفعيل الإمالة.",
+    "tiltOff": "تم إيقاف الإمالة.",
+    "tiltUnavailable": "مستشعر الإمالة غير متوفر.",
+    "tiltDenied": "تم رفض إذن الحركة.",
+    "linkCopied": "تم نسخ الرابط.",
+    "copyFailed": "انسخ الرابط يدويًا من الأسفل.",
+    "emptyNote": "اكتب سطرًا أولًا.",
+    "invalidHash": "تعذّر قراءة الرابط. يُعرض المثال.",
+    "sealedToast": "تم الختم على الورقة.",
+    "clearedToast": "تم مسح المسودة.",
+    "sharedTitle": "رسالة المنشور",
+    "runtimeError": "حدث خطأ غير متوقع.",
+    "reloadPage": "إعادة تحميل",
+    "resetPrefs": "إعادة ضبط",
+    "helpRead": "مرّر إصبعك أو المؤشر لإظهار الحبر تحت ضوء المنشور.",
+    "helpWrite": "اكتب ١–٣ أسطر وشارك الرابط.",
+    "helpTilt": "فعّل الإمالة على الهواتف الداعمة عبر HTTPS.",
+    "helpLight": "بدّل بين منشور وواسع وكامل.",
+    "helpPrivacy": "النص محفوظ داخل #m=... فقط دون إرسال أو تشفير.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "moreApps": "تطبيقات أخرى من TaiOne ↗",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appName": "प्रिज़्म पत्र",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "stageLabel": "छिपे संदेश वाला सूती कागज़। रोशनी घुमाएँ या पूरी रोशनी चुनें।",
+    "stageHint": "कागज़ पर उँगली फेरें या फ़ोन झुकाएँ।",
+    "sampleLetter": "कुछ बातें सीधी धूप में बहुत स्पष्ट होती हैं।\nकागज़ में तह की हुई, तुम्हारी रोशनी के इंतज़ार में।",
+    "write": "लिखें",
+    "tilt": "झुकाव",
+    "beamPrism": "प्रिज़्म",
+    "beamLantern": "चौड़ा",
+    "beamDaylight": "पूरा",
+    "share": "साझा",
+    "undo": "पूर्ववत",
+    "clear": "रीसेट",
+    "writeTitle": "छिपा संदेश लिखें",
+    "writeLead": "1–3 पंक्तियाँ। सब कुछ लिंक के # भाग में ही रहता है।",
+    "noteLabel": "संदेश",
+    "notePlaceholder": "कुछ ऐसा लिखें जिसे ढूँढा जाए…",
+    "lineHint": "1–3 पंक्तियाँ सबसे अच्छी लगती हैं।",
+    "lineLongHint": "3 से अधिक पंक्तियाँ तंग हो सकती हैं।",
+    "paperLabel": "कागज़",
+    "tintCotton": "कॉटन",
+    "tintWashi": "वाशी",
+    "tintMist": "धुंध",
+    "linkLabel": "साझा लिंक",
+    "placeOnPaper": "कागज़ पर रखें",
+    "copyLink": "लिंक कॉपी",
+    "tiltOn": "झुकाव रोशनी चालू।",
+    "tiltOff": "झुकाव रोशनी बंद।",
+    "tiltUnavailable": "सेंसर उपलब्ध नहीं है।",
+    "tiltDenied": "अनुमति अस्वीकार की गई।",
+    "linkCopied": "लिंक कॉपी हो गया।",
+    "copyFailed": "नीचे से लिंक स्वयं कॉपी करें।",
+    "emptyNote": "पहले एक पंक्ति लिखें।",
+    "invalidHash": "लिंक पढ़ा नहीं जा सका।",
+    "sealedToast": "कागज़ पर सहेजा गया।",
+    "clearedToast": "मसौदा साफ़ किया गया।",
+    "sharedTitle": "प्रिज़्म पत्र",
+    "runtimeError": "कुछ गलत हुआ।",
+    "reloadPage": "फिर लोड करें",
+    "resetPrefs": "रीसेट",
+    "helpRead": "कागज़ पर उँगली या कर्सर घुमाकर अक्षर देखें।",
+    "helpWrite": "1–3 पंक्तियाँ लिखकर लिंक भेजें।",
+    "helpTilt": "समर्थित फ़ोन पर झुकाव (HTTPS) इस्तेमाल करें।",
+    "helpLight": "प्रिज़्म, चौड़ा और पूरा प्रकाश बदलें।",
+    "helpPrivacy": "संदेश केवल #m=... में रहता है, अपलोड नहीं होता।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appName": "প্রিজম চিঠি",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "stageLabel": "লুকানো লেখার তুলো কাগজ। আলো সরান বা পূর্ণ আলো বেছে নিন।",
+    "stageHint": "কাগজে স্লাইড করুন বা ফোন কাত করুন।",
+    "sampleLetter": "কিছু কথা খোলা রোদে বড় স্পষ্ট লাগে।\nকাগজে ভাঁজ করা, তোমার আলোর অপেক্ষায়।",
+    "write": "লিখুন",
+    "tilt": "কাত",
+    "beamPrism": "প্রিজম",
+    "beamLantern": "প্রশস্ত",
+    "beamDaylight": "পূর্ণ",
+    "share": "শেয়ার",
+    "undo": "ফেরান",
+    "clear": "মুছুন",
+    "writeTitle": "গোপন চিঠি লিখুন",
+    "writeLead": "১–৩ লাইন। সবকিছু লিংকের # অংশেই থাকে।",
+    "noteLabel": "বার্তা",
+    "notePlaceholder": "খুঁজে নেওয়ার মতো কিছু লিখুন…",
+    "lineHint": "১–৩ লাইন ভালো মানায়।",
+    "lineLongHint": "৩ লাইনের বেশি হলে চাপা লাগতে পারে।",
+    "paperLabel": "কাগজ",
+    "tintCotton": "কটন",
+    "tintWashi": "ওয়াশি",
+    "tintMist": "কুয়াশা",
+    "linkLabel": "শেয়ার লিংক",
+    "placeOnPaper": "কাগজে রাখুন",
+    "copyLink": "লিংক কপি",
+    "tiltOn": "কাত আলো চালু।",
+    "tiltOff": "কাত আলো বন্ধ।",
+    "tiltUnavailable": "সেন্সর পাওয়া যায়নি।",
+    "tiltDenied": "অনুমতি প্রত্যাখ্যাত।",
+    "linkCopied": "লিংক কপি হয়েছে।",
+    "copyFailed": "নিচে থেকে লিংক কপি করুন।",
+    "emptyNote": "আগে একটি লাইন লিখুন।",
+    "invalidHash": "লিংক পড়া যায়নি।",
+    "sealedToast": "কাগজে রাখা হয়েছে।",
+    "clearedToast": "খসড়া মুছে ফেলা হয়েছে।",
+    "sharedTitle": "প্রিজম চিঠি",
+    "runtimeError": "সমস্যা হয়েছে।",
+    "reloadPage": "রিলোড",
+    "resetPrefs": "রিসেট",
+    "helpRead": "লেখা দেখতে কাগজের ওপর আঙুল বা কার্সার ঘোরান।",
+    "helpWrite": "১–৩ লাইন লিখে লিংক শেয়ার করুন।",
+    "helpTilt": "সমর্থিত ফোনে কাত (HTTPS) ব্যবহার করুন।",
+    "helpLight": "প্রিজম, প্রশস্ত ও পূর্ণ আলো বদলান।",
+    "helpPrivacy": "লেখা শুধু #m=... অংশে থাকে, সার্ভারে যায় না।",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "moreApps": "TaiOne-এর আরও অ্যাপ ↗",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appName": "Surat Prisma",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "stageLabel": "Kertas katun berisi pesan tersembunyi. Geser cahaya atau pilih Terang penuh.",
+    "stageHint": "Geser di atas kertas atau miringkan ponsel.",
+    "sampleLetter": "Beberapa kalimat terlalu jelas di bawah terik.\nTerlipat di kertas, menunggu cahayamu.",
+    "write": "Tulis",
+    "tilt": "Miring",
+    "beamPrism": "Prisma",
+    "beamLantern": "Lebar",
+    "beamDaylight": "Terang",
+    "share": "Bagikan",
+    "undo": "Urungkan",
+    "clear": "Hapus",
+    "writeTitle": "Tulis pesan tersembunyi",
+    "writeLead": "1–3 baris. Semua tersimpan hanya di fragmen (#) tautan.",
+    "noteLabel": "Pesan",
+    "notePlaceholder": "Tulis sesuatu untuk ditemukan…",
+    "lineHint": "1–3 baris paling nyaman dibaca.",
+    "lineLongHint": "Lebih dari 3 baris mungkin terasa padat.",
+    "paperLabel": "Kertas",
+    "tintCotton": "Katun",
+    "tintWashi": "Washi",
+    "tintMist": "Kabut",
+    "linkLabel": "Tautan berbagi",
+    "placeOnPaper": "Segel di kertas",
+    "copyLink": "Salin tautan",
+    "tiltOn": "Sensor miring aktif.",
+    "tiltOff": "Sensor miring mati.",
+    "tiltUnavailable": "Sensor miring tidak tersedia.",
+    "tiltDenied": "Izin gerak ditolak.",
+    "linkCopied": "Tautan disalin.",
+    "copyFailed": "Salin tautan secara manual.",
+    "emptyNote": "Tulis satu baris dulu.",
+    "invalidHash": "Tautan tidak dapat dibaca.",
+    "sealedToast": "Disegel di kertas.",
+    "clearedToast": "Draf dihapus.",
+    "sharedTitle": "Surat Prisma",
+    "runtimeError": "Terjadi kesalahan.",
+    "reloadPage": "Muat ulang",
+    "resetPrefs": "Reset",
+    "helpRead": "Geser jari atau kursor untuk menyingkap tinta.",
+    "helpWrite": "Tulis 1–3 baris lalu bagikan tautannya.",
+    "helpTilt": "Gunakan Miring di ponsel yang mendukung (HTTPS).",
+    "helpLight": "Ganti antara Prisma, Lebar, dan Terang.",
+    "helpPrivacy": "Teks hanya ada di #m=..., tidak diunggah.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appName": "Thư Lăng Kính",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "stageLabel": "Giấy bông có chữ ẩn. Trượt ánh sáng hoặc chọn Sáng rõ.",
+    "stageHint": "Trượt trên giấy hoặc nghiêng điện thoại.",
+    "sampleLetter": "Có những lời quá rõ dưới nắng gắt.\nGấp trong giấy, chờ tia sáng của bạn.",
+    "write": "Viết",
+    "tilt": "Nghiêng",
+    "beamPrism": "Lăng kính",
+    "beamLantern": "Rộng",
+    "beamDaylight": "Rõ",
+    "share": "Chia sẻ",
+    "undo": "Hoàn tác",
+    "clear": "Xóa",
+    "writeTitle": "Viết lời nhắn ẩn",
+    "writeLead": "1–3 dòng. Mọi thứ chỉ nằm ở phần # của liên kết.",
+    "noteLabel": "Lời nhắn",
+    "notePlaceholder": "Viết điều đáng để tìm thấy…",
+    "lineHint": "1–3 dòng dễ đọc nhất.",
+    "lineLongHint": "Trên 3 dòng có thể hơi chật.",
+    "paperLabel": "Giấy",
+    "tintCotton": "Bông",
+    "tintWashi": "Washi",
+    "tintMist": "Sương",
+    "linkLabel": "Liên kết chia sẻ",
+    "placeOnPaper": "Niêm vào giấy",
+    "copyLink": "Sao chép",
+    "tiltOn": "Đã bật cảm biến nghiêng.",
+    "tiltOff": "Đã tắt cảm biến nghiêng.",
+    "tiltUnavailable": "Không có cảm biến nghiêng.",
+    "tiltDenied": "Quyền chuyển động bị từ chối.",
+    "linkCopied": "Đã sao chép liên kết.",
+    "copyFailed": "Sao chép thủ công bên dưới.",
+    "emptyNote": "Hãy viết một dòng trước.",
+    "invalidHash": "Không thể đọc liên kết.",
+    "sealedToast": "Đã niêm vào giấy.",
+    "clearedToast": "Đã xóa bản nháp.",
+    "sharedTitle": "Thư Lăng Kính",
+    "runtimeError": "Đã xảy ra lỗi.",
+    "reloadPage": "Tải lại",
+    "resetPrefs": "Đặt lại",
+    "helpRead": "Trượt ngón tay hoặc chuột để làm lộ chữ.",
+    "helpWrite": "Viết 1–3 dòng và chia sẻ liên kết.",
+    "helpTilt": "Dùng Nghiêng trên điện thoại hỗ trợ (HTTPS).",
+    "helpLight": "Chuyển đổi giữa Lăng kính, Rộng và Rõ.",
+    "helpPrivacy": "Nội dung chỉ nằm ở #m=..., không tải lên máy chủ.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "appName": "จดหมายปริซึม",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "stageLabel": "กระดาษฝ้ายพร้อมข้อความซ่อน เลื่อนแสงหรือเปิดไฟเต็ม",
+    "stageHint": "เลื่อนบนกระดาษหรือเอียงมือถือเพื่อส่องแสง",
+    "sampleLetter": "บางคำชัดเจนเกินไปกลางแดด\nพับไว้ในกระดาษ รอแสงของคุณ",
+    "write": "เขียน",
+    "tilt": "เอียง",
+    "beamPrism": "ปริซึม",
+    "beamLantern": "กว้าง",
+    "beamDaylight": "สว่าง",
+    "share": "แชร์",
+    "undo": "เลิกทำ",
+    "clear": "ล้าง",
+    "writeTitle": "เขียนโน้ตซ่อน",
+    "writeLead": "1–3 บรรทัด ข้อมูลอยู่ในส่วน # ของลิงก์เท่านั้น",
+    "noteLabel": "ข้อความ",
+    "notePlaceholder": "เขียนบางอย่างที่น่าค้นหา…",
+    "lineHint": "1–3 บรรทัดอ่านสบายที่สุด",
+    "lineLongHint": "เกิน 3 บรรทัดอาจดูแน่น",
+    "paperLabel": "กระดาษ",
+    "tintCotton": "คอตตอน",
+    "tintWashi": "วาชิ",
+    "tintMist": "หมอก",
+    "linkLabel": "ลิงก์สำหรับแชร์",
+    "placeOnPaper": "ผนึกลงกระดาษ",
+    "copyLink": "คัดลอกลิงก์",
+    "tiltOn": "เปิดการเอียงส่องแสงแล้ว",
+    "tiltOff": "ปิดการเอียงส่องแสงแล้ว",
+    "tiltUnavailable": "ไม่มีเซ็นเซอร์เอียง",
+    "tiltDenied": "ไม่ได้รับสิทธิ์การเคลื่อนไหว",
+    "linkCopied": "คัดลอกลิงก์แล้ว",
+    "copyFailed": "โปรดคัดลอกลิงก์ด้านล่างเอง",
+    "emptyNote": "กรุณาเขียนข้อความก่อน",
+    "invalidHash": "ไม่สามารถอ่านลิงก์ได้",
+    "sealedToast": "ผนึกลงกระดาษแล้ว",
+    "clearedToast": "ล้างฉบับร่างแล้ว",
+    "sharedTitle": "จดหมายปริซึม",
+    "runtimeError": "เกิดข้อผิดพลาด",
+    "reloadPage": "โหลดใหม่",
+    "resetPrefs": "รีเซ็ต",
+    "helpRead": "เลื่อนนิ้วหรือเมาส์เพื่อเผยตัวอักษร",
+    "helpWrite": "เขียน 1–3 บรรทัดแล้วแชร์ลิงก์",
+    "helpTilt": "ใช้โหมดเอียงบนมือถือที่รองรับ (HTTPS)",
+    "helpLight": "สลับระหว่างปริซึม กว้าง และสว่าง",
+    "helpPrivacy": "เก็บเฉพาะใน #m=... ไม่อัปโหลดขึ้นเซิร์ฟเวอร์",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "moreApps": "แอปอื่นของ TaiOne ↗",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure codec helpers (exported under CommonJS for Node tests).
+const PRISM_TINTS = { cotton: 'c', washi: 'w', mist: 'm' };
+const PRISM_TINT_FROM_CODE = { c: 'cotton', w: 'washi', m: 'mist' };
+const MAX_NOTE_CHARS = 240;
+
+function sanitizeNoteText(raw) {
+  return String(raw ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '')
+    .slice(0, MAX_NOTE_CHARS);
+}
+
+function bytesToBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlToBytes(str) {
+  if (typeof str !== 'string' || !/^[A-Za-z0-9\-_]+$/.test(str) || str.length > 2048) {
+    throw Error('Invalid base64url payload');
+  }
+  const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (str.length % 4)) % 4);
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function encodeLetterHash(text, tint = 'cotton') {
+  const clean = sanitizeNoteText(text).trim();
+  if (!clean) return '';
+  const code = PRISM_TINTS[tint] || 'c';
+  const bytes = new TextEncoder().encode(clean);
+  return '#m=v1.' + code + '.' + bytesToBase64Url(bytes);
+}
+
+function decodeLetterHash(hash) {
+  if (!hash || typeof hash !== 'string') return { status: 'empty' };
+  const raw = hash.startsWith('#') ? hash.slice(1) : hash;
+  if (!raw) return { status: 'empty' };
+  const params = new URLSearchParams(raw);
+  const payload = params.get('m');
+  if (payload === null) return { status: 'empty' };
+  if (!payload.trim()) return { status: 'invalid' };
+  try {
+    let tint = 'cotton';
+    let encoded = payload.trim();
+    if (encoded.startsWith('v1.')) {
+      const parts = encoded.split('.');
+      if (parts.length !== 3 || !PRISM_TINT_FROM_CODE[parts[1]]) return { status: 'invalid' };
+      tint = PRISM_TINT_FROM_CODE[parts[1]];
+      encoded = parts[2];
+    }
+    const bytes = base64UrlToBytes(encoded);
+    const decoded = sanitizeNoteText(new TextDecoder('utf-8', { fatal: true }).decode(bytes)).trim();
+    if (!decoded) return { status: 'invalid' };
+    return { status: 'ok', text: decoded, tint };
+  } catch {
+    return { status: 'invalid' };
+  }
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { encodeLetterHash, decodeLetterHash, sanitizeNoteText, MAX_NOTE_CHARS };
+}
+
+if (typeof document !== 'undefined') {
+  const el = id => document.getElementById(id);
+  const storageLangKey = 'prism-letter.language';
+  const storageSchemaKey = 'prism-letter.schema';
+
+  const errorBanner = el('errorBanner');
+  const language = el('language');
+  const helpDialog = el('helpDialog');
+  const writeDialog = el('writeDialog');
+  const paperStage = el('paperStage');
+  const paperGrain = el('paperGrain');
+  const prismCanvas = el('prismCanvas');
+  const letterGhost = el('letterGhost');
+  const letterInk = el('letterInk');
+  const stageHint = el('stageHint');
+  const noteInput = el('noteInput');
+  const charCount = el('charCount');
+  const lineHint = el('lineHint');
+  const linkBox = el('linkBox');
+  const linkOutput = el('linkOutput');
+  const toast = el('toast');
+  const toastText = el('toastText');
+  const toastUndo = el('toastUndo');
+  const tiltBtn = el('tiltBtn');
+  const beamBtn = el('beamBtn');
+  const beamLabel = el('beamLabel');
+
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try {
+    localStorage.setItem(storageSchemaKey, '1');
+    if (!choice) choice = matchLanguage(localStorage.getItem(storageLangKey));
+  } catch {}
+
+  let currentLang = 'en';
+  let beamMode = 'prism'; // 'prism' | 'lantern' | 'daylight'
+  let paperTint = 'cotton';
+  let draftTint = 'cotton';
+  let customText = null; // null => localized sample letter
+  let toastTimer = null;
+  let undoCallback = null;
+  let hasInteracted = false;
+
+  // Optical beam state (normalized 0..1 coordinates inside paperStage)
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const beam = { x: 0.42, y: 0.44, tx: 0.42, ty: 0.44, trail: [] };
+  let stageW = 360, stageH = 360, dpr = 1;
+  let rafId = 0;
+  let lastFrame = 0;
+
+  // Tilt sensor state
+  let tiltActive = false;
+  let tiltOrigin = null;
+  let tiltSawEvent = false;
+  let tiltCheckTimer = null;
+
+  const dustMotes = Array.from({ length: 14 }, (_, i) => ({
+    x: ((i * 73) % 97) / 97,
+    y: ((i * 41) % 89) / 89,
+    r: 0.9 + (i % 3) * 0.55,
+    s: 0.008 + (i % 4) * 0.004,
+    p: i * 1.37
+  }));
+
+  function showErrorEscape() {
+    if (errorBanner) errorBanner.hidden = false;
+  }
+  window.addEventListener('error', showErrorEscape);
+  window.addEventListener('unhandledrejection', showErrorEscape);
+  el('errorReload').onclick = () => history.go(0);
+  el('errorReset').onclick = () => {
+    try {
+      localStorage.removeItem(storageLangKey);
+      localStorage.removeItem(storageSchemaKey);
+    } catch {}
+    location.replace(location.pathname);
+  };
+
+  // Expose safe update check hook for site.js (don't reload mid-composition).
+  window.prismLetterBusy = () => Boolean(writeDialog.open);
+
+  el('version').textContent = typeof RELEASE === 'string' ? RELEASE : 'v001';
+
+  language.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+  function t() {
+    return messages[currentLang] || messages.en;
+  }
+
+  function showToast(msg, onUndo = null) {
+    clearTimeout(toastTimer);
+    undoCallback = onUndo;
+    toastText.textContent = msg;
+    toastUndo.hidden = !onUndo;
+    toast.hidden = false;
+    toastTimer = setTimeout(() => {
+      toast.hidden = true;
+      undoCallback = null;
+    }, onUndo ? 4200 : 1900);
+  }
+
+  toastUndo.onclick = () => {
+    const fn = undoCallback;
+    undoCallback = null;
+    clearTimeout(toastTimer);
+    toast.hidden = true;
+    if (fn) fn();
+  };
+
+  function setLetterText(value) {
+    const safe = sanitizeNoteText(value);
+    letterInk.textContent = safe;
+    const inner = document.createElement('div');
+    inner.className = 'letter-ghost-inner';
+    inner.textContent = safe;
+    letterGhost.replaceChildren(inner);
+  }
+
+  function updateBeamUI() {
+    const words = t();
+    paperStage.dataset.beam = beamMode;
+    beamBtn.dataset.mode = beamMode;
+    beamLabel.textContent =
+      beamMode === 'daylight' ? words.beamDaylight :
+      beamMode === 'lantern' ? words.beamLantern :
+      words.beamPrism;
+    updateBeamMask();
+    scheduleRender();
+  }
+
+  function setTint(tint) {
+    paperTint = PRISM_TINTS[tint] ? tint : 'cotton';
+    paperStage.dataset.tint = paperTint;
+    drawPaperGrain();
+    scheduleRender();
+  }
+
+  function setDraftTint(tint) {
+    draftTint = PRISM_TINTS[tint] ? tint : 'cotton';
+    for (const chip of document.querySelectorAll('.tint-chip')) {
+      chip.setAttribute('aria-pressed', String(chip.dataset.tint === draftTint));
+    }
+    updateLinkPreview();
+  }
+
+  function buildShareUrl(text, tint) {
+    const hash = encodeLetterHash(text, tint);
+    const base = location.protocol === 'file:'
+      ? location.href.split('#')[0]
+      : location.origin + location.pathname + (choice ? '?lang=' + encodeURIComponent(choice) : '');
+    return hash ? base + hash : base;
+  }
+
+  function updateLinkPreview() {
+    const val = noteInput.value;
+    charCount.textContent = val.length + ' / ' + MAX_NOTE_CHARS;
+    const lineCount = val ? val.replace(/\r\n?/g, '\n').split('\n').length : 0;
+    const isLong = lineCount > 3;
+    lineHint.textContent = isLong ? t().lineLongHint : t().lineHint;
+    lineHint.classList.toggle('is-long', isLong);
+
+    const hash = encodeLetterHash(val, draftTint);
+    if (hash) {
+      linkOutput.value = buildShareUrl(val, draftTint);
+      linkBox.hidden = false;
+    } else {
+      linkOutput.value = '';
+      linkBox.hidden = true;
+    }
+  }
+
+  function translate() {
+    currentLang = choice || detectLanguage(navigator.languages, navigator.language);
+    const words = t();
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    document.title = words.appName;
+    language.options[0].textContent = words.auto;
+    language.value = choice || 'auto';
+
+    el('language').setAttribute('aria-label', words.language);
+    el('help').setAttribute('aria-label', words.help);
+    el('close').setAttribute('aria-label', words.close);
+    el('writeClose').setAttribute('aria-label', words.close);
+    paperStage.setAttribute('aria-label', words.stageLabel);
+    noteInput.placeholder = words.notePlaceholder;
+
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (words[key]) node.textContent = words[key];
+    }
+
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : 'v001';
+      const params = new URLSearchParams({ app: 'prism-letter', v: ver, lang: currentLang });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+
+    setLetterText(customText === null ? words.sampleLetter : customText);
+    updateBeamUI();
+    updateLinkPreview();
+  }
+
+  language.onchange = () => {
+    choice = matchLanguage(language.value);
+    try {
+      if (choice) localStorage.setItem(storageLangKey, choice);
+      else localStorage.removeItem(storageLangKey);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    }
+    translate();
+  };
+
+  window.addEventListener('languagechange', () => {
+    if (!choice) translate();
+  });
+
+  // Procedural heavy cotton paper texture — zero CSS url(), zero external images.
+  function drawPaperGrain() {
+    const rect = paperStage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    stageW = Math.max(1, Math.round(rect.width));
+    stageH = Math.max(1, Math.round(rect.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    paperGrain.width = Math.round(stageW * dpr);
+    paperGrain.height = Math.round(stageH * dpr);
+    prismCanvas.width = Math.round(stageW * dpr);
+    prismCanvas.height = Math.round(stageH * dpr);
+
+    const ctx = paperGrain.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, stageW, stageH);
+
+    // Deterministic pseudo-random generator for stable tactile fiber texture
+    let seed = paperTint === 'washi' ? 3917 : paperTint === 'mist' ? 7411 : 1823;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    const fiberColor = paperTint === 'mist' ? 'rgba(62,76,84,' : 'rgba(116,102,80,';
+    const lightColor = 'rgba(255,253,248,';
+
+    const fiberCount = Math.min(420, Math.round((stageW * stageH) / 480));
+    ctx.lineCap = 'round';
+    for (let i = 0; i < fiberCount; i++) {
+      const x = rand() * stageW;
+      const y = rand() * stageH;
+      const len = 3 + rand() * 14;
+      const ang = (rand() - 0.5) * (paperTint === 'washi' ? 1.4 : 3.14);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+      ctx.lineWidth = 0.5 + rand() * 0.7;
+      ctx.strokeStyle = (i % 3 === 0 ? lightColor : fiberColor) + (0.02 + rand() * 0.045).toFixed(3) + ')';
+      ctx.stroke();
+    }
+
+    // Fine cotton speckle flecks
+    const speckCount = Math.min(320, Math.round((stageW * stageH) / 650));
+    for (let i = 0; i < speckCount; i++) {
+      const x = rand() * stageW;
+      const y = rand() * stageH;
+      const r = 0.4 + rand() * 0.9;
+      ctx.fillStyle = (i % 2 === 0 ? fiberColor : lightColor) + (0.025 + rand() * 0.04).toFixed(3) + ')';
+      ctx.fillRect(x, y, r, r);
+    }
+
+    // Tiny corner registration ticks matching archival stationery
+    ctx.strokeStyle = fiberColor + '0.24)';
+    ctx.lineWidth = 1;
+    const m = 10, tLen = 8;
+    const corners = [
+      [m, m, 1, 1], [stageW - m, m, -1, 1],
+      [m, stageH - m, 1, -1], [stageW - m, stageH - m, -1, -1]
+    ];
+    for (const [cx, cy, dx, dy] of corners) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + dy * tLen);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + dx * tLen, cy);
+      ctx.stroke();
+    }
+  }
+
+  function currentRadius() {
+    const base = Math.min(stageW, stageH);
+    if (beamMode === 'lantern') return Math.max(150, Math.min(280, base * 0.62));
+    return Math.max(115, Math.min(185, base * 0.42));
+  }
+
+  function updateBeamMask() {
+    const px = beam.x * stageW;
+    const py = beam.y * stageH;
+    const r = currentRadius();
+    paperStage.style.setProperty('--beam-x', px.toFixed(1) + 'px');
+    paperStage.style.setProperty('--beam-y', py.toFixed(1) + 'px');
+    paperStage.style.setProperty('--beam-r', r.toFixed(1) + 'px');
+  }
+
+  function renderPrism(now) {
+    const ctx = prismCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, stageW, stageH);
+
+    if (beamMode === 'daylight') return;
+
+    const px = beam.x * stageW;
+    const py = beam.y * stageH;
+    const r = currentRadius();
+
+    // Gentle ambient veil outside the beam so unlit sheet reads like pure blank stationery
+    const dimGrad = ctx.createRadialGradient(px, py, r * 0.35, px, py, Math.max(stageW, stageH) * 0.95);
+    dimGrad.addColorStop(0, 'rgba(255, 253, 246, 0)');
+    dimGrad.addColorStop(0.55, 'rgba(132, 124, 108, 0.02)');
+    dimGrad.addColorStop(1, 'rgba(116, 108, 94, 0.085)');
+    ctx.fillStyle = dimGrad;
+    ctx.fillRect(0, 0, stageW, stageH);
+
+    // Subtle trailing persistence glow for silky hand-sweep sensation
+    for (let i = 0; i < beam.trail.length; i++) {
+      const pt = beam.trail[i];
+      const frac = (i + 1) / (beam.trail.length + 1);
+      const tg = ctx.createRadialGradient(pt.x * stageW, pt.y * stageH, 0, pt.x * stageW, pt.y * stageH, r * 0.58);
+      tg.addColorStop(0, 'rgba(255, 251, 238, ' + (frac * 0.08).toFixed(3) + ')');
+      tg.addColorStop(1, 'rgba(255, 251, 238, 0)');
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.arc(pt.x * stageW, pt.y * stageH, r * 0.58, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Optical chromatic dispersion offset vector driven by beam incidence angle
+    const dx = beam.x - 0.5;
+    const dy = beam.y - 0.5;
+    const dispScale = beamMode === 'prism' ? 38 : 18;
+    const ox = dx * dispScale + (beamMode === 'prism' ? 14 : 6);
+    const oy = dy * dispScale - (beamMode === 'prism' ? 6 : 2);
+
+    // Delicate ring-weighted spectral fringes (real glass caustic refraction feel)
+    const bands = beamMode === 'prism'
+      ? [
+          { x: px - ox * 1.15, y: py - oy * 0.9, r: r * 1.08, rgb: '234, 168, 84', a: 0.24 },
+          { x: px - ox * 0.48, y: py - oy * 0.35, r: r * 1.02, rgb: '216, 134, 164', a: 0.19 },
+          { x: px + ox * 0.52, y: py + oy * 0.4, r: r * 1.06, rgb: '96, 184, 206', a: 0.24 },
+          { x: px + ox * 1.18, y: py + oy * 0.92, r: r * 1.02, rgb: '142, 130, 204', a: 0.18 }
+        ]
+      : [
+          { x: px - ox * 0.5, y: py - oy * 0.3, r: r * 1.08, rgb: '234, 182, 108', a: 0.15 },
+          { x: px + ox * 0.5, y: py + oy * 0.3, r: r * 1.05, rgb: '122, 188, 204', a: 0.13 }
+        ];
+
+    for (const band of bands) {
+      const g = ctx.createRadialGradient(band.x, band.y, band.r * 0.32, band.x, band.y, band.r);
+      g.addColorStop(0, 'rgba(' + band.rgb + ', 0)');
+      g.addColorStop(0.45, 'rgba(' + band.rgb + ', ' + (band.a * 0.72).toFixed(3) + ')');
+      g.addColorStop(0.72, 'rgba(' + band.rgb + ', ' + band.a.toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(' + band.rgb + ', 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(band.x, band.y, band.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Crisp sunlit prism core illuminating cotton grain behind the revealed ink
+    const core = ctx.createRadialGradient(px, py, 0, px, py, r * 0.86);
+    core.addColorStop(0, 'rgba(255, 254, 249, 0.78)');
+    core.addColorStop(0.55, 'rgba(255, 252, 242, 0.42)');
+    core.addColorStop(1, 'rgba(255, 252, 242, 0)');
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(px, py, r * 0.86, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Very subtle outer glass caustic arc rim (never cuts across text harshly)
+    if (beamMode === 'prism') {
+      const rim = ctx.createRadialGradient(px, py, r * 0.72, px, py, r * 0.92);
+      rim.addColorStop(0, 'rgba(255,255,255,0)');
+      rim.addColorStop(0.5, 'rgba(255,253,245,0.28)');
+      rim.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = rim;
+      ctx.beginPath();
+      ctx.arc(px, py, r * 0.92, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Quiet dust motes catching light inside the beam (paused on reduced-motion)
+    if (!reduceMotion()) {
+      const sec = now * 0.001;
+      for (const m of dustMotes) {
+        const mx = ((m.x + sec * m.s * 0.35) % 1) * stageW;
+        const my = ((m.y + Math.sin(sec * 0.4 + m.p) * 0.02 + 1) % 1) * stageH;
+        const dist = Math.hypot(mx - px, my - py);
+        if (dist > r * 0.82) continue;
+        const alpha = (1 - dist / (r * 0.82)) * 0.48;
+        ctx.fillStyle = 'rgba(255, 253, 245, ' + alpha.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function step(now) {
+    rafId = 0;
+    const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0.016;
+    lastFrame = now;
+
+    if (!hasInteracted && !tiltActive && beamMode !== 'daylight' && !reduceMotion()) {
+      // Gentle slow sunlit Lissajous drift inviting interaction within 1 second
+      const s = now * 0.00055;
+      beam.tx = 0.5 + Math.sin(s) * 0.24;
+      beam.ty = 0.46 + Math.sin(s * 0.7 + 0.8) * 0.14;
+    }
+
+    const lerp = reduceMotion() ? 1 : 1 - Math.exp(-13 * dt);
+    const prevX = beam.x, prevY = beam.y;
+    beam.x += (beam.tx - beam.x) * lerp;
+    beam.y += (beam.ty - beam.y) * lerp;
+
+    if (Math.hypot(beam.x - prevX, beam.y - prevY) > 0.004 && !reduceMotion()) {
+      beam.trail.push({ x: beam.x, y: beam.y });
+      if (beam.trail.length > 6) beam.trail.shift();
+    } else if (beam.trail.length && (Math.hypot(beam.x - beam.tx, beam.y - beam.ty) < 0.002)) {
+      beam.trail.shift();
+    }
+
+    updateBeamMask();
+    renderPrism(now);
+
+    const settling = Math.hypot(beam.tx - beam.x, beam.ty - beam.y) > 0.001 || beam.trail.length > 0;
+    const keepDrifting = !hasInteracted && !tiltActive && beamMode !== 'daylight' && !reduceMotion();
+    if ((keepDrifting || settling || tiltActive) && !document.hidden) {
+      rafId = requestAnimationFrame(step);
+    }
+  }
+
+  function scheduleRender() {
+    if (!rafId && !document.hidden) {
+      lastFrame = 0;
+      rafId = requestAnimationFrame(step);
+    }
+  }
+
+  function markInteracted() {
+    if (!hasInteracted) {
+      hasInteracted = true;
+      stageHint.classList.add('is-quiet');
+    }
+  }
+
+  function aimAtClientPoint(clientX, clientY) {
+    const rect = paperStage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = (clientX - rect.left) / rect.width;
+    const ny = (clientY - rect.top) / rect.height;
+    beam.tx = Math.max(0.03, Math.min(0.97, nx));
+    beam.ty = Math.max(0.04, Math.min(0.96, ny));
+    markInteracted();
+    scheduleRender();
+  }
+
+  // Pointer & touch handling (ignores interaction when in Daylight copy/select mode)
+  paperStage.addEventListener('pointerdown', e => {
+    if (beamMode === 'daylight') return;
+    aimAtClientPoint(e.clientX, e.clientY);
+  });
+  paperStage.addEventListener('pointermove', e => {
+    if (beamMode === 'daylight') return;
+    if (e.pointerType === 'mouse' || e.buttons > 0 || e.pressure > 0 || e.pointerType === 'touch') {
+      aimAtClientPoint(e.clientX, e.clientY);
+    }
+  });
+
+  // Keyboard nudge on the paper stage
+  paperStage.addEventListener('keydown', e => {
+    const delta = e.shiftKey ? 0.14 : 0.07;
+    let moved = false;
+    if (e.key === 'ArrowLeft') { beam.tx = Math.max(0.04, beam.tx - delta); moved = true; }
+    else if (e.key === 'ArrowRight') { beam.tx = Math.min(0.96, beam.tx + delta); moved = true; }
+    else if (e.key === 'ArrowUp') { beam.ty = Math.max(0.05, beam.ty - delta); moved = true; }
+    else if (e.key === 'ArrowDown') { beam.ty = Math.min(0.95, beam.ty + delta); moved = true; }
+    else if (e.key === ' ') {
+      e.preventDefault();
+      cycleBeam();
+      return;
+    }
+    if (moved) {
+      e.preventDefault();
+      markInteracted();
+      scheduleRender();
+    }
+  });
+
+  // Gyroscope / DeviceOrientation handling
+  function handleOrientation(e) {
+    if (!tiltActive || typeof e.beta !== 'number' || typeof e.gamma !== 'number') return;
+    tiltSawEvent = true;
+    clearTimeout(tiltCheckTimer);
+    if (!tiltOrigin) {
+      tiltOrigin = { beta: e.beta, gamma: e.gamma };
+    }
+    const dg = Math.max(-24, Math.min(24, e.gamma - tiltOrigin.gamma));
+    const db = Math.max(-22, Math.min(22, e.beta - tiltOrigin.beta));
+    beam.tx = Math.max(0.05, Math.min(0.95, 0.5 + dg / 44));
+    beam.ty = Math.max(0.06, Math.min(0.94, 0.48 + db / 40));
+    markInteracted();
+    scheduleRender();
+  }
+
+  function stopTilt(silent = false) {
+    tiltActive = false;
+    tiltOrigin = null;
+    tiltSawEvent = false;
+    clearTimeout(tiltCheckTimer);
+    window.removeEventListener('deviceorientation', handleOrientation);
+    tiltBtn.setAttribute('aria-pressed', 'false');
+    if (!silent) showToast(t().tiltOff);
+  }
+
+  async function toggleTilt() {
+    if (tiltActive) {
+      stopTilt(false);
+      return;
+    }
+    if (typeof window.DeviceOrientationEvent === 'undefined') {
+      showToast(t().tiltUnavailable);
+      return;
+    }
+    try {
+      if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+        const res = await window.DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          showToast(t().tiltDenied);
+          return;
+        }
+      }
+    } catch {
+      showToast(t().tiltDenied);
+      return;
+    }
+
+    if (beamMode === 'daylight') {
+      beamMode = 'prism';
+      updateBeamUI();
+    }
+    tiltActive = true;
+    tiltOrigin = null;
+    tiltSawEvent = false;
+    tiltBtn.setAttribute('aria-pressed', 'true');
+    window.addEventListener('deviceorientation', handleOrientation);
+    showToast(t().tiltOn);
+    scheduleRender();
+
+    tiltCheckTimer = setTimeout(() => {
+      if (tiltActive && !tiltSawEvent) {
+        stopTilt(true);
+        showToast(t().tiltUnavailable);
+      }
+    }, 2200);
+  }
+
+  function cycleBeam() {
+    beamMode = beamMode === 'prism' ? 'lantern' : beamMode === 'lantern' ? 'daylight' : 'prism';
+    markInteracted();
+    updateBeamUI();
+  }
+
+  async function copyText(str) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(str);
+        return true;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = str;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async function shareCurrentLetter() {
+    const shareText = customText === null ? t().sampleLetter : customText;
+    const url = buildShareUrl(shareText, paperTint);
+    if (navigator.share && navigator.canShare?.({ url })) {
+      try {
+        await navigator.share({ title: t().sharedTitle, url });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyText(url);
+    showToast(ok ? t().linkCopied : t().copyFailed);
+    if (!ok) {
+      noteInput.value = shareText;
+      setDraftTint(paperTint);
+      writeDialog.showModal();
+      linkOutput.focus();
+      linkOutput.select();
+    }
+  }
+
+  // Dock button wiring
+  el('help').onclick = () => helpDialog.showModal();
+  el('writeBtn').onclick = () => {
+    if (noteInput.value === '' && customText !== null) noteInput.value = customText;
+    setDraftTint(paperTint);
+    updateLinkPreview();
+    writeDialog.showModal();
+    noteInput.focus();
+  };
+  tiltBtn.onclick = toggleTilt;
+  beamBtn.onclick = cycleBeam;
+  el('shareBtn').onclick = shareCurrentLetter;
+
+  // Composer controls
+  noteInput.addEventListener('input', updateLinkPreview);
+  for (const chip of document.querySelectorAll('.tint-chip')) {
+    chip.onclick = () => setDraftTint(chip.dataset.tint);
+  }
+  el('applyBtn').onclick = () => {
+    const val = sanitizeNoteText(noteInput.value).trim();
+    if (!val) {
+      showToast(t().emptyNote);
+      noteInput.focus();
+      return;
+    }
+    customText = val;
+    setTint(draftTint);
+    setLetterText(customText);
+    const hash = encodeLetterHash(customText, paperTint);
+    if (location.protocol !== 'file:') {
+      history.replaceState(history.state, '', location.pathname + location.search + hash);
+    } else {
+      location.hash = hash;
+    }
+    beamMode = 'prism';
+    hasInteracted = false;
+    stageHint.classList.remove('is-quiet');
+    updateBeamUI();
+    writeDialog.close();
+    paperStage.focus({ preventScroll: true });
+    showToast(t().sealedToast);
+  };
+  el('copyLinkBtn').onclick = async () => {
+    const val = sanitizeNoteText(noteInput.value).trim();
+    if (!val) {
+      showToast(t().emptyNote);
+      noteInput.focus();
+      return;
+    }
+    const url = buildShareUrl(val, draftTint);
+    linkOutput.value = url;
+    linkBox.hidden = false;
+    const ok = await copyText(url);
+    showToast(ok ? t().linkCopied : t().copyFailed);
+    if (!ok) {
+      linkOutput.focus();
+      linkOutput.select();
+    }
+  };
+  el('clearDraftBtn').onclick = () => {
+    const prev = noteInput.value;
+    if (!prev) return;
+    noteInput.value = '';
+    updateLinkPreview();
+    showToast(t().clearedToast, () => {
+      noteInput.value = prev;
+      updateLinkPreview();
+      noteInput.focus();
+    });
+  };
+
+  // Global keyboard shortcut: ? opens help when not typing
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+    if (e.key === '?' && !helpDialog.open && !writeDialog.open) {
+      e.preventDefault();
+      helpDialog.showModal();
+    }
+  });
+
+  // Load letter from initial URL hash if present
+  function applyHash() {
+    const parsed = decodeLetterHash(location.hash);
+    if (parsed.status === 'ok') {
+      customText = parsed.text;
+      paperTint = parsed.tint;
+      draftTint = parsed.tint;
+      paperStage.dataset.tint = paperTint;
+      setLetterText(customText);
+      drawPaperGrain();
+      beamMode = 'prism';
+      hasInteracted = false;
+      updateBeamUI();
+    } else if (parsed.status === 'invalid') {
+      customText = null;
+      translate();
+      showToast(t().invalidHash);
+    }
+  }
+
+  window.addEventListener('hashchange', applyHash);
+  window.addEventListener('resize', () => {
+    drawPaperGrain();
+    updateBeamMask();
+    scheduleRender();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    } else if (!document.hidden) {
+      scheduleRender();
+    }
+  });
+
+  // Initial boot
+  translate();
+  drawPaperGrain();
+  applyHash();
+  scheduleRender();
+}
+</script>
+</body>
+</html>
