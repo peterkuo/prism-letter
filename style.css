@@ -215,9 +215,9 @@ button:active { opacity: 0.82; }
   border: 1px solid rgba(112, 102, 86, 0.22);
   overflow: hidden;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  padding: clamp(28px, 6vw, 60px) clamp(24px, 6vw, 64px);
+  padding: 0;
   touch-action: none;
   cursor: crosshair;
   isolation: isolate;
@@ -309,9 +309,11 @@ button:active { opacity: 0.82; }
 }
 
 .letter-ink-layer {
-  position: absolute;
-  inset: 0;
+  position: relative;
   z-index: 4;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -409,9 +411,10 @@ button:active { opacity: 0.82; }
 
 .toast {
   position: fixed;
-  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 84px);
-  inset-inline-start: 50%;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 84px) 50%;
   transform: translateX(-50%);
+  margin: 0;
+  border: 0;
   z-index: 40;
   max-width: min(92vw, 28rem);
   padding: 10px 14px;
@@ -426,21 +429,41 @@ button:active { opacity: 0.82; }
   transition: opacity 220ms ease;
 }
 
-html[dir="rtl"] .toast { transform: translateX(50%); }
+html[dir="rtl"] .toast {
+  inset-inline-start: 50%;
+  inset-inline-end: auto;
+  transform: translateX(50%);
+}
 .toast[hidden] { display: none; }
 
 .toast-undo {
-  min-width: 44px;
-  min-height: 36px;
-  padding: 4px 10px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.36);
   background: transparent;
   color: #fff;
   font-size: 0.85rem;
+  flex-shrink: 0;
 }
 
 .toast-undo[hidden] { display: none; }
+
+.dialog-toast {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #2b2e31;
+  color: #faf8f4;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dialog-toast[hidden] { display: none; }
 
 dialog.sheet {
   color: var(--ink);
@@ -588,7 +611,7 @@ dialog::backdrop {
 
 .dialog-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr auto auto;
   gap: 8px;
   margin-top: 16px;
 }
@@ -709,15 +732,20 @@ footer {
 }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
+@media (max-width: 480px) {
+  .dialog-actions { grid-template-columns: 1fr auto; }
+  .dialog-actions .btn-primary { grid-column: 1 / -1; }
+}
+
 @media (max-width: 420px) {
-  .dialog-actions { grid-template-columns: 1fr 1fr; }
-  .dialog-actions .btn-ghost { grid-column: 1 / -1; }
   .dock-btn { font-size: 0.78rem; padding: 8px 4px; }
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
   .shell { gap: 8px; }
-  .paper-stage { min-height: 195px; padding: 20px 36px; }
+  .paper-stage { min-height: 195px; }
+  .letter-ink-layer,
+  .letter-ghost { padding: 20px 36px; }
   .dock-btn { flex-direction: row; min-height: 46px; gap: 6px; }
   .toast { inset-block-end: 66px; }
 }

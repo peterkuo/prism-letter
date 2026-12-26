@@ -2,7 +2,7 @@
 
 ## 目標與使用情境
 - **產品名稱**：借一道光（Prism Letter / `prism-letter`）
-- **目前版本**：`v001 · Beta`（`version.js` 維持 `'v001'`）
+- **目前版本**：`v002 · Beta`（`version.js` 維持 `'v002'`）
 - **核心體驗**：純靜態光學稜鏡暗信。文字以極低對比隱藏於程序生成厚磅棉紙，透過手機陀螺儀微傾或單指／滑鼠滑動操控柔和稜鏡色散光斑顯影。寫信端輸入 1–3 句話產生 `#m=v1.<c|w|m>.<base64url>` 連結，零伺服器上傳。
 - **裝置優先**：全裝置可用，行動裝置優先（單手拇指操作列，主按鈕 ≥ 44×44px）；電腦支援滑鼠滑過、方向鍵微移與 `Lit`（全亮）閱讀選字複製。
 
@@ -54,6 +54,12 @@ node tools/preview.mjs
 - 尚未進行 Google Search Console 額外驗證。
 
 ## 已測項目與結果、實機待測項目
+- **v002 修繕（依 `docs/REVIEW.md` Top 3 與關鍵 Bug，2026-12-26）**：
+  - 修復寫信彈窗內 Toast/Undo 被 `<dialog>` Top Layer 遮蔽：新增彈窗內嵌 `#dialogToast` 與主畫面 `#toast` `popover="manual"`（R098），並提升 Undo 按鈕至 44px 熱區（R100）。
+  - 合併封裝與複製分享流：預設隱藏 `#linkBox`（僅自動複製失敗 fallback 時展開）；主鍵升級為「封入並複製連結」（`#applyBtn`）、次鍵為「封入紙面」（`#sealOnlyBtn`）；手機版 `<480px` 主鍵滿寬、次鍵與清除併排，不再將清除鍵拉成整行。
+  - 區分 `sample`／`received`／`composed` 狀態：收信後底欄切換為「回寫」並開啟空白草稿（不預填對方原文）；範例態點分享改引導先寫信。
+  - 修復 `.paper-stage` 長文裁切：將 `#letterInkLayer` 改為 normal flow 撐高（加上 `ResizeObserver` 重繪棉紙與光斑），兩層文字維持像素對齊；修復觸控／鍵盤與陀螺儀互搶、桌機傾斜按鈕先開後關假動作，以及全亮模式同步更新 `#stageHint`。
+  - 18 語系 `locales.js` 補齊 5 個新鍵（`reply`、`stageHintDaylight`、`sealAndCopy`、`sealedCopiedToast`、`writeBeforeShare`），並以 `node tools/offline.mjs` 重建 `offline.html`。
 - `node --test tools/verify.mjs`：20/20 通過（含 UTF-8 / 紙質 / XSS / 無效 hash codec 單元測試）。
 - `node ../webapp-kit/tools/stability-lint.mjs prism-letter`：0 error, 0 warn。
 - `node ../webapp-kit/tools/stability-smoke.mjs prism-letter`：5/5 gates 通過。

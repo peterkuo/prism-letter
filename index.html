@@ -39,7 +39,7 @@
       <div class="brand">
         <strong id="appTitle" data-text="appName">Prism Letter</strong>
         <div class="version-line" dir="ltr">
-          <small id="version">v001</small><small class="beta-mark">· Beta</small><small class="author-mark">by TaiOne</small>
+          <small id="version">v002</small><small class="beta-mark">· Beta</small><small class="author-mark">by TaiOne</small>
         </div>
       </div>
       <div class="top-controls">
@@ -64,7 +64,7 @@
     <nav class="dock" aria-label="Controls">
       <button id="writeBtn" type="button" class="dock-btn dock-primary">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l4 4"/></svg>
-        <span data-text="write">Write</span>
+        <span id="writeLabel" data-text="write">Write</span>
       </button>
       <button id="tiltBtn" type="button" class="dock-btn" aria-pressed="false">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 12h2M19 12h2M12 17h.01"/></svg>
@@ -81,7 +81,7 @@
     </nav>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
     <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
   </div>
@@ -119,9 +119,13 @@
       <label for="linkOutput" class="link-label" data-text="linkLabel">Shareable link</label>
       <input id="linkOutput" type="text" readonly dir="ltr">
     </div>
+    <div id="dialogToast" class="dialog-toast" role="status" aria-live="polite" hidden>
+      <span id="dialogToastText"></span>
+      <button id="dialogToastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+    </div>
     <div class="dialog-actions">
-      <button id="applyBtn" type="button" class="btn-primary" data-text="placeOnPaper">Seal on paper</button>
-      <button id="copyLinkBtn" type="button" class="btn-secondary" data-text="copyLink">Copy link</button>
+      <button id="applyBtn" type="button" class="btn-primary" data-text="sealAndCopy">Seal &amp; copy link</button>
+      <button id="sealOnlyBtn" type="button" class="btn-secondary" data-text="placeOnPaper">Seal on paper</button>
       <button id="clearDraftBtn" type="button" class="btn-ghost" data-text="clear">Clear</button>
     </div>
   </dialog>

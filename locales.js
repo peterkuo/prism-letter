@@ -74,7 +74,12 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "reply": "Reply",
+    "stageHintDaylight": "Full light is on — select text to copy.",
+    "sealAndCopy": "Seal & copy link",
+    "sealedCopiedToast": "Sealed on paper and link copied.",
+    "writeBeforeShare": "Write your own note first to share."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -149,7 +154,12 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "reply": "回寫",
+    "stageHintDaylight": "已全亮顯示，可直接選取文字複製。",
+    "sealAndCopy": "封入並複製連結",
+    "sealedCopiedToast": "已封入紙面並複製連結。",
+    "writeBeforeShare": "先寫下你的悄悄話，即可封存並分享。"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -224,7 +234,12 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "reply": "回写",
+    "stageHintDaylight": "已全亮显示，可直接选取文字复制。",
+    "sealAndCopy": "封入并复制链接",
+    "sealedCopiedToast": "已封入纸面并复制链接。",
+    "writeBeforeShare": "先写下你的悄悄话，即可封存并分享。"
   },
   "ja": {
     "name": "日本語",
@@ -299,7 +314,12 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "reply": "返信",
+    "stageHintDaylight": "全灯表示中です。文字を選択してコピーできます。",
+    "sealAndCopy": "封じてリンクをコピー",
+    "sealedCopiedToast": "紙面に封じ、リンクをコピーしました。",
+    "writeBeforeShare": "共有する前に、あなたの言葉を書いてください。"
   },
   "ko": {
     "name": "한국어",
@@ -374,7 +394,12 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "reply": "답장",
+    "stageHintDaylight": "전체 조명이 켜졌습니다. 텍스트를 선택해 복사할 수 있습니다.",
+    "sealAndCopy": "봉인하고 링크 복사",
+    "sealedCopiedToast": "종이에 봉인하고 링크를 복사했습니다.",
+    "writeBeforeShare": "공유하려면 먼저 나만의 메모를 적어주세요."
   },
   "es": {
     "name": "Español",
@@ -449,7 +474,12 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "reply": "Responder",
+    "stageHintDaylight": "Luz completa activada: selecciona el texto para copiarlo.",
+    "sealAndCopy": "Sellar y copiar enlace",
+    "sealedCopiedToast": "Sellado en el papel y enlace copiado.",
+    "writeBeforeShare": "Escribe tu propia nota primero para compartir."
   },
   "pt": {
     "name": "Português",
@@ -524,7 +554,12 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "reply": "Responder",
+    "stageHintDaylight": "Luz total ativada: selecione o texto para copiar.",
+    "sealAndCopy": "Selar e copiar link",
+    "sealedCopiedToast": "Selado no papel e link copiado.",
+    "writeBeforeShare": "Escreva sua própria nota primeiro para compartilhar."
   },
   "fr": {
     "name": "Français",
@@ -599,7 +634,12 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "reply": "Répondre",
+    "stageHintDaylight": "Pleine lumière activée — sélectionnez le texte pour le copier.",
+    "sealAndCopy": "Sceller et copier le lien",
+    "sealedCopiedToast": "Scellé sur le papier et lien copié.",
+    "writeBeforeShare": "Écrivez d’abord votre propre mot pour le partager."
   },
   "de": {
     "name": "Deutsch",
@@ -674,7 +714,12 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "reply": "Antworten",
+    "stageHintDaylight": "Volles Licht aktiv — Text zum Kopieren markieren.",
+    "sealAndCopy": "Versiegeln & Link kopieren",
+    "sealedCopiedToast": "Auf dem Papier versiegelt und Link kopiert.",
+    "writeBeforeShare": "Schreibe zuerst deine eigene Nachricht zum Teilen."
   },
   "it": {
     "name": "Italiano",
@@ -749,7 +794,12 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "reply": "Rispondi",
+    "stageHintDaylight": "Luce piena attiva: seleziona il testo per copiarlo.",
+    "sealAndCopy": "Sigilla e copia link",
+    "sealedCopiedToast": "Sigillato su carta e link copiato.",
+    "writeBeforeShare": "Scrivi prima il tuo messaggio per condividerlo."
   },
   "ru": {
     "name": "Русский",
@@ -824,7 +874,12 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "reply": "Ответить",
+    "stageHintDaylight": "Полный свет включён — выделите текст, чтобы скопировать.",
+    "sealAndCopy": "Запечатать и скопировать",
+    "sealedCopiedToast": "Запечатано на бумаге, ссылка скопирована.",
+    "writeBeforeShare": "Сначала напишите свою записку, чтобы поделиться."
   },
   "tr": {
     "name": "Türkçe",
@@ -899,7 +954,12 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "reply": "Yanıtla",
+    "stageHintDaylight": "Tam ışık açık — kopyalamak için metni seçin.",
+    "sealAndCopy": "Mühürle ve bağlantıyı kopyala",
+    "sealedCopiedToast": "Kağıda mühürlendi ve bağlantı kopyalandı.",
+    "writeBeforeShare": "Paylaşmak için önce kendi notunuzu yazın."
   },
   "ar": {
     "name": "العربية",
@@ -974,7 +1034,12 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "reply": "رد",
+    "stageHintDaylight": "الإضاءة الكاملة مفعّلة — حدّد النص للنسخ.",
+    "sealAndCopy": "ختم ونسخ الرابط",
+    "sealedCopiedToast": "تم الختم على الورق ونسخ الرابط.",
+    "writeBeforeShare": "اكتب رسالتك أولاً للمشاركة."
   },
   "hi": {
     "name": "हिन्दी",
@@ -1049,7 +1114,12 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "reply": "जवाब दें",
+    "stageHintDaylight": "पूरी रोशनी चालू है — कॉपी करने के लिए टेक्स्ट चुनें।",
+    "sealAndCopy": "सील करें और लिंक कॉपी करें",
+    "sealedCopiedToast": "कागज़ पर सील किया गया और लिंक कॉपी हो गया।",
+    "writeBeforeShare": "शेयर करने के लिए पहले अपना संदेश लिखें।"
   },
   "bn": {
     "name": "বাংলা",
@@ -1124,7 +1194,12 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "reply": "উত্তর দিন",
+    "stageHintDaylight": "পূর্ণ আলো চালু আছে — কপি করতে লেখা নির্বাচন করুন।",
+    "sealAndCopy": "সিল ও লিংক কপি করুন",
+    "sealedCopiedToast": "কাগজে সিল করা হয়েছে এবং লিংক কপি হয়েছে।",
+    "writeBeforeShare": "শেয়ার করতে আগে নিজের নোট লিখুন।"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1199,7 +1274,12 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "reply": "Balas",
+    "stageHintDaylight": "Cahaya penuh aktif — pilih teks untuk menyalin.",
+    "sealAndCopy": "Segel & salin tautan",
+    "sealedCopiedToast": "Disegel di kertas dan tautan disalin.",
+    "writeBeforeShare": "Tulis catatanmu dulu untuk dibagikan."
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1274,7 +1354,12 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "reply": "Hồi âm",
+    "stageHintDaylight": "Đã bật sáng toàn bộ — chọn văn bản để sao chép.",
+    "sealAndCopy": "Niêm phong & sao chép liên kết",
+    "sealedCopiedToast": "Đã niêm phong lên giấy và sao chép liên kết.",
+    "writeBeforeShare": "Hãy viết lời nhắn của bạn trước khi chia sẻ."
   },
   "th": {
     "name": "ไทย",
@@ -1349,7 +1434,12 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "reply": "เขียนตอบ",
+    "stageHintDaylight": "เปิดไฟสว่างเต็มที่แล้ว — เลือกข้อความเพื่อคัดลอกได้",
+    "sealAndCopy": "ผนึกและคัดลอกลิงก์",
+    "sealedCopiedToast": "ผนึกลงกระดาษและคัดลอกลิงก์แล้ว",
+    "writeBeforeShare": "เขียนข้อความของคุณก่อนแชร์"
   }
 };
 

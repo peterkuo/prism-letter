@@ -90,6 +90,10 @@ if (typeof document !== 'undefined') {
   const toast = el('toast');
   const toastText = el('toastText');
   const toastUndo = el('toastUndo');
+  const dialogToast = el('dialogToast');
+  const dialogToastText = el('dialogToastText');
+  const dialogToastUndo = el('dialogToastUndo');
+  const writeLabel = el('writeLabel');
   const tiltBtn = el('tiltBtn');
   const beamBtn = el('beamBtn');
   const beamLabel = el('beamLabel');
@@ -105,6 +109,8 @@ if (typeof document !== 'undefined') {
   let paperTint = 'cotton';
   let draftTint = 'cotton';
   let customText = null; // null => localized sample letter
+  let letterMode = 'sample'; // 'sample' | 'received' | 'composed'
+  let lastSealedHash = '';
   let toastTimer = null;
   let undoCallback = null;
   let hasInteracted = false;
@@ -118,8 +124,9 @@ if (typeof document !== 'undefined') {
 
   // Tilt sensor state
   let tiltActive = false;
+  let tiltProbing = false;
+  let tiltKnownUnavailable = false;
   let tiltOrigin = null;
-  let tiltSawEvent = false;
   let tiltCheckTimer = null;
 
   const dustMotes = Array.from({ length: 14 }, (_, i) => ({
@@ -156,25 +163,66 @@ if (typeof document !== 'undefined') {
     return messages[currentLang] || messages.en;
   }
 
+  function setMainToastVisible(visible) {
+    toast.hidden = !visible;
+    if (visible && typeof toast.showPopover === 'function') {
+      try { toast.showPopover(); } catch {}
+    } else if (!visible && typeof toast.hidePopover === 'function') {
+      try { toast.hidePopover(); } catch {}
+    }
+  }
+
+  function hideToasts() {
+    clearTimeout(toastTimer);
+    undoCallback = null;
+    setMainToastVisible(false);
+    dialogToast.hidden = true;
+  }
+
   function showToast(msg, onUndo = null) {
     clearTimeout(toastTimer);
     undoCallback = onUndo;
-    toastText.textContent = msg;
-    toastUndo.hidden = !onUndo;
-    toast.hidden = false;
+    const inDialog = Boolean(writeDialog.open);
+    if (inDialog) {
+      setMainToastVisible(false);
+      dialogToastText.textContent = msg;
+      dialogToastUndo.hidden = !onUndo;
+      dialogToast.hidden = false;
+    } else {
+      dialogToast.hidden = true;
+      toastText.textContent = msg;
+      toastUndo.hidden = !onUndo;
+      setMainToastVisible(true);
+    }
     toastTimer = setTimeout(() => {
-      toast.hidden = true;
+      if (inDialog) dialogToast.hidden = true;
+      else setMainToastVisible(false);
       undoCallback = null;
-    }, onUndo ? 4200 : 1900);
+    }, onUndo ? 5000 : 2200);
   }
 
-  toastUndo.onclick = () => {
+  function triggerUndo() {
     const fn = undoCallback;
-    undoCallback = null;
-    clearTimeout(toastTimer);
-    toast.hidden = true;
+    hideToasts();
     if (fn) fn();
-  };
+  }
+
+  toastUndo.onclick = triggerUndo;
+  dialogToastUndo.onclick = triggerUndo;
+  writeDialog.addEventListener('close', () => {
+    if (!dialogToast.hidden) {
+      dialogToast.hidden = true;
+      undoCallback = null;
+      clearTimeout(toastTimer);
+    }
+  });
+
+  function updateWriteButtonUI() {
+    const words = t();
+    if (writeLabel) {
+      writeLabel.textContent = letterMode === 'received' ? words.reply : words.write;
+    }
+  }
 
   function setLetterText(value) {
     const safe = sanitizeNoteText(value);
@@ -183,6 +231,9 @@ if (typeof document !== 'undefined') {
     inner.className = 'letter-ghost-inner';
     inner.textContent = safe;
     letterGhost.replaceChildren(inner);
+    drawPaperGrain();
+    updateBeamMask();
+    scheduleRender();
   }
 
   function updateBeamUI() {
@@ -193,6 +244,13 @@ if (typeof document !== 'undefined') {
       beamMode === 'daylight' ? words.beamDaylight :
       beamMode === 'lantern' ? words.beamLantern :
       words.beamPrism;
+    if (beamMode === 'daylight') {
+      stageHint.textContent = words.stageHintDaylight;
+      stageHint.classList.remove('is-quiet');
+    } else {
+      stageHint.textContent = words.stageHint;
+      stageHint.classList.toggle('is-quiet', hasInteracted);
+    }
     updateBeamMask();
     scheduleRender();
   }
@@ -227,15 +285,8 @@ if (typeof document !== 'undefined') {
     const isLong = lineCount > 3;
     lineHint.textContent = isLong ? t().lineLongHint : t().lineHint;
     lineHint.classList.toggle('is-long', isLong);
-
-    const hash = encodeLetterHash(val, draftTint);
-    if (hash) {
-      linkOutput.value = buildShareUrl(val, draftTint);
-      linkBox.hidden = false;
-    } else {
-      linkOutput.value = '';
-      linkBox.hidden = true;
-    }
+    linkBox.hidden = true;
+    linkOutput.value = '';
   }
 
   function translate() {
@@ -267,6 +318,7 @@ if (typeof document !== 'undefined') {
     }
 
     setLetterText(customText === null ? words.sampleLetter : customText);
+    updateWriteButtonUI();
     updateBeamUI();
     updateLinkPreview();
   }
@@ -527,6 +579,7 @@ if (typeof document !== 'undefined') {
   }
 
   function aimAtClientPoint(clientX, clientY) {
+    if (tiltActive || tiltProbing) stopTilt(true);
     const rect = paperStage.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const nx = (clientX - rect.left) / rect.width;
@@ -564,6 +617,7 @@ if (typeof document !== 'undefined') {
     }
     if (moved) {
       e.preventDefault();
+      if (tiltActive || tiltProbing) stopTilt(true);
       markInteracted();
       scheduleRender();
     }
@@ -571,9 +625,29 @@ if (typeof document !== 'undefined') {
 
   // Gyroscope / DeviceOrientation handling
   function handleOrientation(e) {
-    if (!tiltActive || typeof e.beta !== 'number' || typeof e.gamma !== 'number') return;
-    tiltSawEvent = true;
-    clearTimeout(tiltCheckTimer);
+    if (!tiltActive && !tiltProbing) return;
+    if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') {
+      if (tiltProbing) {
+        tiltKnownUnavailable = true;
+        stopTilt(true);
+        showToast(t().tiltUnavailable);
+      }
+      return;
+    }
+    if (tiltProbing) {
+      tiltProbing = false;
+      clearTimeout(tiltCheckTimer);
+      if (beamMode === 'daylight') {
+        beamMode = 'prism';
+        updateBeamUI();
+      }
+      tiltActive = true;
+      tiltOrigin = { beta: e.beta, gamma: e.gamma };
+      tiltBtn.setAttribute('aria-pressed', 'true');
+      showToast(t().tiltOn);
+      scheduleRender();
+      return;
+    }
     if (!tiltOrigin) {
       tiltOrigin = { beta: e.beta, gamma: e.gamma };
     }
@@ -586,13 +660,14 @@ if (typeof document !== 'undefined') {
   }
 
   function stopTilt(silent = false) {
+    const wasActive = tiltActive;
     tiltActive = false;
+    tiltProbing = false;
     tiltOrigin = null;
-    tiltSawEvent = false;
     clearTimeout(tiltCheckTimer);
     window.removeEventListener('deviceorientation', handleOrientation);
     tiltBtn.setAttribute('aria-pressed', 'false');
-    if (!silent) showToast(t().tiltOff);
+    if (!silent && wasActive) showToast(t().tiltOff);
   }
 
   async function toggleTilt() {
@@ -600,7 +675,8 @@ if (typeof document !== 'undefined') {
       stopTilt(false);
       return;
     }
-    if (typeof window.DeviceOrientationEvent === 'undefined') {
+    if (tiltProbing) return;
+    if (typeof window.DeviceOrientationEvent === 'undefined' || tiltKnownUnavailable) {
       showToast(t().tiltUnavailable);
       return;
     }
@@ -617,24 +693,17 @@ if (typeof document !== 'undefined') {
       return;
     }
 
-    if (beamMode === 'daylight') {
-      beamMode = 'prism';
-      updateBeamUI();
-    }
-    tiltActive = true;
+    tiltProbing = true;
     tiltOrigin = null;
-    tiltSawEvent = false;
-    tiltBtn.setAttribute('aria-pressed', 'true');
     window.addEventListener('deviceorientation', handleOrientation);
-    showToast(t().tiltOn);
-    scheduleRender();
 
     tiltCheckTimer = setTimeout(() => {
-      if (tiltActive && !tiltSawEvent) {
+      if (tiltProbing) {
+        tiltKnownUnavailable = true;
         stopTilt(true);
         showToast(t().tiltUnavailable);
       }
-    }, 2200);
+    }, 700);
   }
 
   function cycleBeam() {
@@ -666,9 +735,24 @@ if (typeof document !== 'undefined') {
     }
   }
 
+  function openWriteDialog(prefillOwn = true) {
+    if (prefillOwn && letterMode === 'composed' && noteInput.value === '' && customText !== null) {
+      noteInput.value = customText;
+    }
+    setDraftTint(paperTint);
+    updateLinkPreview();
+    dialogToast.hidden = true;
+    writeDialog.showModal();
+    noteInput.focus();
+  }
+
   async function shareCurrentLetter() {
-    const shareText = customText === null ? t().sampleLetter : customText;
-    const url = buildShareUrl(shareText, paperTint);
+    if (letterMode === 'sample' || customText === null) {
+      openWriteDialog(false);
+      showToast(t().writeBeforeShare);
+      return;
+    }
+    const url = buildShareUrl(customText, paperTint);
     if (navigator.share && navigator.canShare?.({ url })) {
       try {
         await navigator.share({ title: t().sharedTitle, url });
@@ -678,25 +762,44 @@ if (typeof document !== 'undefined') {
       }
     }
     const ok = await copyText(url);
-    showToast(ok ? t().linkCopied : t().copyFailed);
-    if (!ok) {
-      noteInput.value = shareText;
+    if (ok) {
+      showToast(t().linkCopied);
+    } else {
+      noteInput.value = customText;
       setDraftTint(paperTint);
+      updateLinkPreview();
+      linkOutput.value = url;
+      linkBox.hidden = false;
       writeDialog.showModal();
+      showToast(t().copyFailed);
       linkOutput.focus();
       linkOutput.select();
     }
   }
 
+  function sealDraft(val) {
+    customText = val;
+    letterMode = 'composed';
+    setTint(draftTint);
+    setLetterText(customText);
+    const hash = encodeLetterHash(customText, paperTint);
+    lastSealedHash = hash;
+    if (location.protocol !== 'file:') {
+      history.replaceState(history.state, '', location.pathname + location.search + hash);
+    } else {
+      location.hash = hash;
+    }
+    beamMode = 'prism';
+    hasInteracted = false;
+    stageHint.classList.remove('is-quiet');
+    updateWriteButtonUI();
+    updateBeamUI();
+    return buildShareUrl(customText, paperTint);
+  }
+
   // Dock button wiring
   el('help').onclick = () => helpDialog.showModal();
-  el('writeBtn').onclick = () => {
-    if (noteInput.value === '' && customText !== null) noteInput.value = customText;
-    setDraftTint(paperTint);
-    updateLinkPreview();
-    writeDialog.showModal();
-    noteInput.focus();
-  };
+  el('writeBtn').onclick = () => openWriteDialog(true);
   tiltBtn.onclick = toggleTilt;
   beamBtn.onclick = cycleBeam;
   el('shareBtn').onclick = shareCurrentLetter;
@@ -706,46 +809,38 @@ if (typeof document !== 'undefined') {
   for (const chip of document.querySelectorAll('.tint-chip')) {
     chip.onclick = () => setDraftTint(chip.dataset.tint);
   }
-  el('applyBtn').onclick = () => {
+  el('applyBtn').onclick = async () => {
     const val = sanitizeNoteText(noteInput.value).trim();
     if (!val) {
       showToast(t().emptyNote);
       noteInput.focus();
       return;
     }
-    customText = val;
-    setTint(draftTint);
-    setLetterText(customText);
-    const hash = encodeLetterHash(customText, paperTint);
-    if (location.protocol !== 'file:') {
-      history.replaceState(history.state, '', location.pathname + location.search + hash);
-    } else {
-      location.hash = hash;
-    }
-    beamMode = 'prism';
-    hasInteracted = false;
-    stageHint.classList.remove('is-quiet');
-    updateBeamUI();
-    writeDialog.close();
-    paperStage.focus({ preventScroll: true });
-    showToast(t().sealedToast);
-  };
-  el('copyLinkBtn').onclick = async () => {
-    const val = sanitizeNoteText(noteInput.value).trim();
-    if (!val) {
-      showToast(t().emptyNote);
-      noteInput.focus();
-      return;
-    }
-    const url = buildShareUrl(val, draftTint);
-    linkOutput.value = url;
-    linkBox.hidden = false;
+    const url = sealDraft(val);
     const ok = await copyText(url);
-    showToast(ok ? t().linkCopied : t().copyFailed);
-    if (!ok) {
+    if (ok) {
+      writeDialog.close();
+      paperStage.focus({ preventScroll: true });
+      showToast(t().sealedCopiedToast);
+    } else {
+      linkOutput.value = url;
+      linkBox.hidden = false;
+      showToast(t().copyFailed);
       linkOutput.focus();
       linkOutput.select();
     }
+  };
+  el('sealOnlyBtn').onclick = () => {
+    const val = sanitizeNoteText(noteInput.value).trim();
+    if (!val) {
+      showToast(t().emptyNote);
+      noteInput.focus();
+      return;
+    }
+    sealDraft(val);
+    writeDialog.close();
+    paperStage.focus({ preventScroll: true });
+    showToast(t().sealedToast);
   };
   el('clearDraftBtn').onclick = () => {
     const prev = noteInput.value;
@@ -772,19 +867,25 @@ if (typeof document !== 'undefined') {
 
   // Load letter from initial URL hash if present
   function applyHash() {
+    if (lastSealedHash && location.hash === lastSealedHash && letterMode === 'composed') {
+      lastSealedHash = '';
+      return;
+    }
     const parsed = decodeLetterHash(location.hash);
     if (parsed.status === 'ok') {
       customText = parsed.text;
+      letterMode = 'received';
       paperTint = parsed.tint;
       draftTint = parsed.tint;
       paperStage.dataset.tint = paperTint;
       setLetterText(customText);
-      drawPaperGrain();
       beamMode = 'prism';
       hasInteracted = false;
+      updateWriteButtonUI();
       updateBeamUI();
     } else if (parsed.status === 'invalid') {
       customText = null;
+      letterMode = 'sample';
       translate();
       showToast(t().invalidHash);
     }
@@ -796,6 +897,13 @@ if (typeof document !== 'undefined') {
     updateBeamMask();
     scheduleRender();
   });
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => {
+      drawPaperGrain();
+      updateBeamMask();
+      scheduleRender();
+    }).observe(paperStage);
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && rafId) {
       cancelAnimationFrame(rafId);

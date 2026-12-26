@@ -231,9 +231,9 @@ button:active { opacity: 0.82; }
   border: 1px solid rgba(112, 102, 86, 0.22);
   overflow: hidden;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  padding: clamp(28px, 6vw, 60px) clamp(24px, 6vw, 64px);
+  padding: 0;
   touch-action: none;
   cursor: crosshair;
   isolation: isolate;
@@ -325,9 +325,11 @@ button:active { opacity: 0.82; }
 }
 
 .letter-ink-layer {
-  position: absolute;
-  inset: 0;
+  position: relative;
   z-index: 4;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -425,9 +427,10 @@ button:active { opacity: 0.82; }
 
 .toast {
   position: fixed;
-  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 84px);
-  inset-inline-start: 50%;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 84px) 50%;
   transform: translateX(-50%);
+  margin: 0;
+  border: 0;
   z-index: 40;
   max-width: min(92vw, 28rem);
   padding: 10px 14px;
@@ -442,21 +445,41 @@ button:active { opacity: 0.82; }
   transition: opacity 220ms ease;
 }
 
-html[dir="rtl"] .toast { transform: translateX(50%); }
+html[dir="rtl"] .toast {
+  inset-inline-start: 50%;
+  inset-inline-end: auto;
+  transform: translateX(50%);
+}
 .toast[hidden] { display: none; }
 
 .toast-undo {
-  min-width: 44px;
-  min-height: 36px;
-  padding: 4px 10px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.36);
   background: transparent;
   color: #fff;
   font-size: 0.85rem;
+  flex-shrink: 0;
 }
 
 .toast-undo[hidden] { display: none; }
+
+.dialog-toast {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #2b2e31;
+  color: #faf8f4;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dialog-toast[hidden] { display: none; }
 
 dialog.sheet {
   color: var(--ink);
@@ -604,7 +627,7 @@ dialog::backdrop {
 
 .dialog-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr auto auto;
   gap: 8px;
   margin-top: 16px;
 }
@@ -725,15 +748,20 @@ footer {
 }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
+@media (max-width: 480px) {
+  .dialog-actions { grid-template-columns: 1fr auto; }
+  .dialog-actions .btn-primary { grid-column: 1 / -1; }
+}
+
 @media (max-width: 420px) {
-  .dialog-actions { grid-template-columns: 1fr 1fr; }
-  .dialog-actions .btn-ghost { grid-column: 1 / -1; }
   .dock-btn { font-size: 0.78rem; padding: 8px 4px; }
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
   .shell { gap: 8px; }
-  .paper-stage { min-height: 195px; padding: 20px 36px; }
+  .paper-stage { min-height: 195px; }
+  .letter-ink-layer,
+  .letter-ghost { padding: 20px 36px; }
   .dock-btn { flex-direction: row; min-height: 46px; gap: 6px; }
   .toast { inset-block-end: 66px; }
 }
@@ -768,7 +796,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       <div class="brand">
         <strong id="appTitle" data-text="appName">Prism Letter</strong>
         <div class="version-line" dir="ltr">
-          <small id="version">v001</small><small class="beta-mark">· Beta</small><small class="author-mark">by TaiOne</small>
+          <small id="version">v002</small><small class="beta-mark">· Beta</small><small class="author-mark">by TaiOne</small>
         </div>
       </div>
       <div class="top-controls">
@@ -793,7 +821,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     <nav class="dock" aria-label="Controls">
       <button id="writeBtn" type="button" class="dock-btn dock-primary">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l4 4"/></svg>
-        <span data-text="write">Write</span>
+        <span id="writeLabel" data-text="write">Write</span>
       </button>
       <button id="tiltBtn" type="button" class="dock-btn" aria-pressed="false">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 12h2M19 12h2M12 17h.01"/></svg>
@@ -810,7 +838,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </nav>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
     <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
   </div>
@@ -848,9 +876,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       <label for="linkOutput" class="link-label" data-text="linkLabel">Shareable link</label>
       <input id="linkOutput" type="text" readonly dir="ltr">
     </div>
+    <div id="dialogToast" class="dialog-toast" role="status" aria-live="polite" hidden>
+      <span id="dialogToastText"></span>
+      <button id="dialogToastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+    </div>
     <div class="dialog-actions">
-      <button id="applyBtn" type="button" class="btn-primary" data-text="placeOnPaper">Seal on paper</button>
-      <button id="copyLinkBtn" type="button" class="btn-secondary" data-text="copyLink">Copy link</button>
+      <button id="applyBtn" type="button" class="btn-primary" data-text="sealAndCopy">Seal &amp; copy link</button>
+      <button id="sealOnlyBtn" type="button" class="btn-secondary" data-text="placeOnPaper">Seal on paper</button>
       <button id="clearDraftBtn" type="button" class="btn-ghost" data-text="clear">Clear</button>
     </div>
   </dialog>
@@ -896,7 +928,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -975,7 +1007,12 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "reply": "Reply",
+    "stageHintDaylight": "Full light is on — select text to copy.",
+    "sealAndCopy": "Seal & copy link",
+    "sealedCopiedToast": "Sealed on paper and link copied.",
+    "writeBeforeShare": "Write your own note first to share."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1050,7 +1087,12 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "reply": "回寫",
+    "stageHintDaylight": "已全亮顯示，可直接選取文字複製。",
+    "sealAndCopy": "封入並複製連結",
+    "sealedCopiedToast": "已封入紙面並複製連結。",
+    "writeBeforeShare": "先寫下你的悄悄話，即可封存並分享。"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1125,7 +1167,12 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "reply": "回写",
+    "stageHintDaylight": "已全亮显示，可直接选取文字复制。",
+    "sealAndCopy": "封入并复制链接",
+    "sealedCopiedToast": "已封入纸面并复制链接。",
+    "writeBeforeShare": "先写下你的悄悄话，即可封存并分享。"
   },
   "ja": {
     "name": "日本語",
@@ -1200,7 +1247,12 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "reply": "返信",
+    "stageHintDaylight": "全灯表示中です。文字を選択してコピーできます。",
+    "sealAndCopy": "封じてリンクをコピー",
+    "sealedCopiedToast": "紙面に封じ、リンクをコピーしました。",
+    "writeBeforeShare": "共有する前に、あなたの言葉を書いてください。"
   },
   "ko": {
     "name": "한국어",
@@ -1275,7 +1327,12 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "reply": "답장",
+    "stageHintDaylight": "전체 조명이 켜졌습니다. 텍스트를 선택해 복사할 수 있습니다.",
+    "sealAndCopy": "봉인하고 링크 복사",
+    "sealedCopiedToast": "종이에 봉인하고 링크를 복사했습니다.",
+    "writeBeforeShare": "공유하려면 먼저 나만의 메모를 적어주세요."
   },
   "es": {
     "name": "Español",
@@ -1350,7 +1407,12 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "reply": "Responder",
+    "stageHintDaylight": "Luz completa activada: selecciona el texto para copiarlo.",
+    "sealAndCopy": "Sellar y copiar enlace",
+    "sealedCopiedToast": "Sellado en el papel y enlace copiado.",
+    "writeBeforeShare": "Escribe tu propia nota primero para compartir."
   },
   "pt": {
     "name": "Português",
@@ -1425,7 +1487,12 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "reply": "Responder",
+    "stageHintDaylight": "Luz total ativada: selecione o texto para copiar.",
+    "sealAndCopy": "Selar e copiar link",
+    "sealedCopiedToast": "Selado no papel e link copiado.",
+    "writeBeforeShare": "Escreva sua própria nota primeiro para compartilhar."
   },
   "fr": {
     "name": "Français",
@@ -1500,7 +1567,12 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "reply": "Répondre",
+    "stageHintDaylight": "Pleine lumière activée — sélectionnez le texte pour le copier.",
+    "sealAndCopy": "Sceller et copier le lien",
+    "sealedCopiedToast": "Scellé sur le papier et lien copié.",
+    "writeBeforeShare": "Écrivez d’abord votre propre mot pour le partager."
   },
   "de": {
     "name": "Deutsch",
@@ -1575,7 +1647,12 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "reply": "Antworten",
+    "stageHintDaylight": "Volles Licht aktiv — Text zum Kopieren markieren.",
+    "sealAndCopy": "Versiegeln & Link kopieren",
+    "sealedCopiedToast": "Auf dem Papier versiegelt und Link kopiert.",
+    "writeBeforeShare": "Schreibe zuerst deine eigene Nachricht zum Teilen."
   },
   "it": {
     "name": "Italiano",
@@ -1650,7 +1727,12 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "reply": "Rispondi",
+    "stageHintDaylight": "Luce piena attiva: seleziona il testo per copiarlo.",
+    "sealAndCopy": "Sigilla e copia link",
+    "sealedCopiedToast": "Sigillato su carta e link copiato.",
+    "writeBeforeShare": "Scrivi prima il tuo messaggio per condividerlo."
   },
   "ru": {
     "name": "Русский",
@@ -1725,7 +1807,12 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "reply": "Ответить",
+    "stageHintDaylight": "Полный свет включён — выделите текст, чтобы скопировать.",
+    "sealAndCopy": "Запечатать и скопировать",
+    "sealedCopiedToast": "Запечатано на бумаге, ссылка скопирована.",
+    "writeBeforeShare": "Сначала напишите свою записку, чтобы поделиться."
   },
   "tr": {
     "name": "Türkçe",
@@ -1800,7 +1887,12 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "reply": "Yanıtla",
+    "stageHintDaylight": "Tam ışık açık — kopyalamak için metni seçin.",
+    "sealAndCopy": "Mühürle ve bağlantıyı kopyala",
+    "sealedCopiedToast": "Kağıda mühürlendi ve bağlantı kopyalandı.",
+    "writeBeforeShare": "Paylaşmak için önce kendi notunuzu yazın."
   },
   "ar": {
     "name": "العربية",
@@ -1875,7 +1967,12 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "reply": "رد",
+    "stageHintDaylight": "الإضاءة الكاملة مفعّلة — حدّد النص للنسخ.",
+    "sealAndCopy": "ختم ونسخ الرابط",
+    "sealedCopiedToast": "تم الختم على الورق ونسخ الرابط.",
+    "writeBeforeShare": "اكتب رسالتك أولاً للمشاركة."
   },
   "hi": {
     "name": "हिन्दी",
@@ -1950,7 +2047,12 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "reply": "जवाब दें",
+    "stageHintDaylight": "पूरी रोशनी चालू है — कॉपी करने के लिए टेक्स्ट चुनें।",
+    "sealAndCopy": "सील करें और लिंक कॉपी करें",
+    "sealedCopiedToast": "कागज़ पर सील किया गया और लिंक कॉपी हो गया।",
+    "writeBeforeShare": "शेयर करने के लिए पहले अपना संदेश लिखें।"
   },
   "bn": {
     "name": "বাংলা",
@@ -2025,7 +2127,12 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "reply": "উত্তর দিন",
+    "stageHintDaylight": "পূর্ণ আলো চালু আছে — কপি করতে লেখা নির্বাচন করুন।",
+    "sealAndCopy": "সিল ও লিংক কপি করুন",
+    "sealedCopiedToast": "কাগজে সিল করা হয়েছে এবং লিংক কপি হয়েছে।",
+    "writeBeforeShare": "শেয়ার করতে আগে নিজের নোট লিখুন।"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2100,7 +2207,12 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "reply": "Balas",
+    "stageHintDaylight": "Cahaya penuh aktif — pilih teks untuk menyalin.",
+    "sealAndCopy": "Segel & salin tautan",
+    "sealedCopiedToast": "Disegel di kertas dan tautan disalin.",
+    "writeBeforeShare": "Tulis catatanmu dulu untuk dibagikan."
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -2175,7 +2287,12 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "reply": "Hồi âm",
+    "stageHintDaylight": "Đã bật sáng toàn bộ — chọn văn bản để sao chép.",
+    "sealAndCopy": "Niêm phong & sao chép liên kết",
+    "sealedCopiedToast": "Đã niêm phong lên giấy và sao chép liên kết.",
+    "writeBeforeShare": "Hãy viết lời nhắn của bạn trước khi chia sẻ."
   },
   "th": {
     "name": "ไทย",
@@ -2250,7 +2367,12 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "reply": "เขียนตอบ",
+    "stageHintDaylight": "เปิดไฟสว่างเต็มที่แล้ว — เลือกข้อความเพื่อคัดลอกได้",
+    "sealAndCopy": "ผนึกและคัดลอกลิงก์",
+    "sealedCopiedToast": "ผนึกลงกระดาษและคัดลอกลิงก์แล้ว",
+    "writeBeforeShare": "เขียนข้อความของคุณก่อนแชร์"
   }
 };
 
@@ -2365,6 +2487,10 @@ if (typeof document !== 'undefined') {
   const toast = el('toast');
   const toastText = el('toastText');
   const toastUndo = el('toastUndo');
+  const dialogToast = el('dialogToast');
+  const dialogToastText = el('dialogToastText');
+  const dialogToastUndo = el('dialogToastUndo');
+  const writeLabel = el('writeLabel');
   const tiltBtn = el('tiltBtn');
   const beamBtn = el('beamBtn');
   const beamLabel = el('beamLabel');
@@ -2380,6 +2506,8 @@ if (typeof document !== 'undefined') {
   let paperTint = 'cotton';
   let draftTint = 'cotton';
   let customText = null; // null => localized sample letter
+  let letterMode = 'sample'; // 'sample' | 'received' | 'composed'
+  let lastSealedHash = '';
   let toastTimer = null;
   let undoCallback = null;
   let hasInteracted = false;
@@ -2393,8 +2521,9 @@ if (typeof document !== 'undefined') {
 
   // Tilt sensor state
   let tiltActive = false;
+  let tiltProbing = false;
+  let tiltKnownUnavailable = false;
   let tiltOrigin = null;
-  let tiltSawEvent = false;
   let tiltCheckTimer = null;
 
   const dustMotes = Array.from({ length: 14 }, (_, i) => ({
@@ -2431,25 +2560,66 @@ if (typeof document !== 'undefined') {
     return messages[currentLang] || messages.en;
   }
 
+  function setMainToastVisible(visible) {
+    toast.hidden = !visible;
+    if (visible && typeof toast.showPopover === 'function') {
+      try { toast.showPopover(); } catch {}
+    } else if (!visible && typeof toast.hidePopover === 'function') {
+      try { toast.hidePopover(); } catch {}
+    }
+  }
+
+  function hideToasts() {
+    clearTimeout(toastTimer);
+    undoCallback = null;
+    setMainToastVisible(false);
+    dialogToast.hidden = true;
+  }
+
   function showToast(msg, onUndo = null) {
     clearTimeout(toastTimer);
     undoCallback = onUndo;
-    toastText.textContent = msg;
-    toastUndo.hidden = !onUndo;
-    toast.hidden = false;
+    const inDialog = Boolean(writeDialog.open);
+    if (inDialog) {
+      setMainToastVisible(false);
+      dialogToastText.textContent = msg;
+      dialogToastUndo.hidden = !onUndo;
+      dialogToast.hidden = false;
+    } else {
+      dialogToast.hidden = true;
+      toastText.textContent = msg;
+      toastUndo.hidden = !onUndo;
+      setMainToastVisible(true);
+    }
     toastTimer = setTimeout(() => {
-      toast.hidden = true;
+      if (inDialog) dialogToast.hidden = true;
+      else setMainToastVisible(false);
       undoCallback = null;
-    }, onUndo ? 4200 : 1900);
+    }, onUndo ? 5000 : 2200);
   }
 
-  toastUndo.onclick = () => {
+  function triggerUndo() {
     const fn = undoCallback;
-    undoCallback = null;
-    clearTimeout(toastTimer);
-    toast.hidden = true;
+    hideToasts();
     if (fn) fn();
-  };
+  }
+
+  toastUndo.onclick = triggerUndo;
+  dialogToastUndo.onclick = triggerUndo;
+  writeDialog.addEventListener('close', () => {
+    if (!dialogToast.hidden) {
+      dialogToast.hidden = true;
+      undoCallback = null;
+      clearTimeout(toastTimer);
+    }
+  });
+
+  function updateWriteButtonUI() {
+    const words = t();
+    if (writeLabel) {
+      writeLabel.textContent = letterMode === 'received' ? words.reply : words.write;
+    }
+  }
 
   function setLetterText(value) {
     const safe = sanitizeNoteText(value);
@@ -2458,6 +2628,9 @@ if (typeof document !== 'undefined') {
     inner.className = 'letter-ghost-inner';
     inner.textContent = safe;
     letterGhost.replaceChildren(inner);
+    drawPaperGrain();
+    updateBeamMask();
+    scheduleRender();
   }
 
   function updateBeamUI() {
@@ -2468,6 +2641,13 @@ if (typeof document !== 'undefined') {
       beamMode === 'daylight' ? words.beamDaylight :
       beamMode === 'lantern' ? words.beamLantern :
       words.beamPrism;
+    if (beamMode === 'daylight') {
+      stageHint.textContent = words.stageHintDaylight;
+      stageHint.classList.remove('is-quiet');
+    } else {
+      stageHint.textContent = words.stageHint;
+      stageHint.classList.toggle('is-quiet', hasInteracted);
+    }
     updateBeamMask();
     scheduleRender();
   }
@@ -2502,15 +2682,8 @@ if (typeof document !== 'undefined') {
     const isLong = lineCount > 3;
     lineHint.textContent = isLong ? t().lineLongHint : t().lineHint;
     lineHint.classList.toggle('is-long', isLong);
-
-    const hash = encodeLetterHash(val, draftTint);
-    if (hash) {
-      linkOutput.value = buildShareUrl(val, draftTint);
-      linkBox.hidden = false;
-    } else {
-      linkOutput.value = '';
-      linkBox.hidden = true;
-    }
+    linkBox.hidden = true;
+    linkOutput.value = '';
   }
 
   function translate() {
@@ -2542,6 +2715,7 @@ if (typeof document !== 'undefined') {
     }
 
     setLetterText(customText === null ? words.sampleLetter : customText);
+    updateWriteButtonUI();
     updateBeamUI();
     updateLinkPreview();
   }
@@ -2802,6 +2976,7 @@ if (typeof document !== 'undefined') {
   }
 
   function aimAtClientPoint(clientX, clientY) {
+    if (tiltActive || tiltProbing) stopTilt(true);
     const rect = paperStage.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const nx = (clientX - rect.left) / rect.width;
@@ -2839,6 +3014,7 @@ if (typeof document !== 'undefined') {
     }
     if (moved) {
       e.preventDefault();
+      if (tiltActive || tiltProbing) stopTilt(true);
       markInteracted();
       scheduleRender();
     }
@@ -2846,9 +3022,29 @@ if (typeof document !== 'undefined') {
 
   // Gyroscope / DeviceOrientation handling
   function handleOrientation(e) {
-    if (!tiltActive || typeof e.beta !== 'number' || typeof e.gamma !== 'number') return;
-    tiltSawEvent = true;
-    clearTimeout(tiltCheckTimer);
+    if (!tiltActive && !tiltProbing) return;
+    if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') {
+      if (tiltProbing) {
+        tiltKnownUnavailable = true;
+        stopTilt(true);
+        showToast(t().tiltUnavailable);
+      }
+      return;
+    }
+    if (tiltProbing) {
+      tiltProbing = false;
+      clearTimeout(tiltCheckTimer);
+      if (beamMode === 'daylight') {
+        beamMode = 'prism';
+        updateBeamUI();
+      }
+      tiltActive = true;
+      tiltOrigin = { beta: e.beta, gamma: e.gamma };
+      tiltBtn.setAttribute('aria-pressed', 'true');
+      showToast(t().tiltOn);
+      scheduleRender();
+      return;
+    }
     if (!tiltOrigin) {
       tiltOrigin = { beta: e.beta, gamma: e.gamma };
     }
@@ -2861,13 +3057,14 @@ if (typeof document !== 'undefined') {
   }
 
   function stopTilt(silent = false) {
+    const wasActive = tiltActive;
     tiltActive = false;
+    tiltProbing = false;
     tiltOrigin = null;
-    tiltSawEvent = false;
     clearTimeout(tiltCheckTimer);
     window.removeEventListener('deviceorientation', handleOrientation);
     tiltBtn.setAttribute('aria-pressed', 'false');
-    if (!silent) showToast(t().tiltOff);
+    if (!silent && wasActive) showToast(t().tiltOff);
   }
 
   async function toggleTilt() {
@@ -2875,7 +3072,8 @@ if (typeof document !== 'undefined') {
       stopTilt(false);
       return;
     }
-    if (typeof window.DeviceOrientationEvent === 'undefined') {
+    if (tiltProbing) return;
+    if (typeof window.DeviceOrientationEvent === 'undefined' || tiltKnownUnavailable) {
       showToast(t().tiltUnavailable);
       return;
     }
@@ -2892,24 +3090,17 @@ if (typeof document !== 'undefined') {
       return;
     }
 
-    if (beamMode === 'daylight') {
-      beamMode = 'prism';
-      updateBeamUI();
-    }
-    tiltActive = true;
+    tiltProbing = true;
     tiltOrigin = null;
-    tiltSawEvent = false;
-    tiltBtn.setAttribute('aria-pressed', 'true');
     window.addEventListener('deviceorientation', handleOrientation);
-    showToast(t().tiltOn);
-    scheduleRender();
 
     tiltCheckTimer = setTimeout(() => {
-      if (tiltActive && !tiltSawEvent) {
+      if (tiltProbing) {
+        tiltKnownUnavailable = true;
         stopTilt(true);
         showToast(t().tiltUnavailable);
       }
-    }, 2200);
+    }, 700);
   }
 
   function cycleBeam() {
@@ -2941,9 +3132,24 @@ if (typeof document !== 'undefined') {
     }
   }
 
+  function openWriteDialog(prefillOwn = true) {
+    if (prefillOwn && letterMode === 'composed' && noteInput.value === '' && customText !== null) {
+      noteInput.value = customText;
+    }
+    setDraftTint(paperTint);
+    updateLinkPreview();
+    dialogToast.hidden = true;
+    writeDialog.showModal();
+    noteInput.focus();
+  }
+
   async function shareCurrentLetter() {
-    const shareText = customText === null ? t().sampleLetter : customText;
-    const url = buildShareUrl(shareText, paperTint);
+    if (letterMode === 'sample' || customText === null) {
+      openWriteDialog(false);
+      showToast(t().writeBeforeShare);
+      return;
+    }
+    const url = buildShareUrl(customText, paperTint);
     if (navigator.share && navigator.canShare?.({ url })) {
       try {
         await navigator.share({ title: t().sharedTitle, url });
@@ -2953,25 +3159,44 @@ if (typeof document !== 'undefined') {
       }
     }
     const ok = await copyText(url);
-    showToast(ok ? t().linkCopied : t().copyFailed);
-    if (!ok) {
-      noteInput.value = shareText;
+    if (ok) {
+      showToast(t().linkCopied);
+    } else {
+      noteInput.value = customText;
       setDraftTint(paperTint);
+      updateLinkPreview();
+      linkOutput.value = url;
+      linkBox.hidden = false;
       writeDialog.showModal();
+      showToast(t().copyFailed);
       linkOutput.focus();
       linkOutput.select();
     }
   }
 
+  function sealDraft(val) {
+    customText = val;
+    letterMode = 'composed';
+    setTint(draftTint);
+    setLetterText(customText);
+    const hash = encodeLetterHash(customText, paperTint);
+    lastSealedHash = hash;
+    if (location.protocol !== 'file:') {
+      history.replaceState(history.state, '', location.pathname + location.search + hash);
+    } else {
+      location.hash = hash;
+    }
+    beamMode = 'prism';
+    hasInteracted = false;
+    stageHint.classList.remove('is-quiet');
+    updateWriteButtonUI();
+    updateBeamUI();
+    return buildShareUrl(customText, paperTint);
+  }
+
   // Dock button wiring
   el('help').onclick = () => helpDialog.showModal();
-  el('writeBtn').onclick = () => {
-    if (noteInput.value === '' && customText !== null) noteInput.value = customText;
-    setDraftTint(paperTint);
-    updateLinkPreview();
-    writeDialog.showModal();
-    noteInput.focus();
-  };
+  el('writeBtn').onclick = () => openWriteDialog(true);
   tiltBtn.onclick = toggleTilt;
   beamBtn.onclick = cycleBeam;
   el('shareBtn').onclick = shareCurrentLetter;
@@ -2981,46 +3206,38 @@ if (typeof document !== 'undefined') {
   for (const chip of document.querySelectorAll('.tint-chip')) {
     chip.onclick = () => setDraftTint(chip.dataset.tint);
   }
-  el('applyBtn').onclick = () => {
+  el('applyBtn').onclick = async () => {
     const val = sanitizeNoteText(noteInput.value).trim();
     if (!val) {
       showToast(t().emptyNote);
       noteInput.focus();
       return;
     }
-    customText = val;
-    setTint(draftTint);
-    setLetterText(customText);
-    const hash = encodeLetterHash(customText, paperTint);
-    if (location.protocol !== 'file:') {
-      history.replaceState(history.state, '', location.pathname + location.search + hash);
-    } else {
-      location.hash = hash;
-    }
-    beamMode = 'prism';
-    hasInteracted = false;
-    stageHint.classList.remove('is-quiet');
-    updateBeamUI();
-    writeDialog.close();
-    paperStage.focus({ preventScroll: true });
-    showToast(t().sealedToast);
-  };
-  el('copyLinkBtn').onclick = async () => {
-    const val = sanitizeNoteText(noteInput.value).trim();
-    if (!val) {
-      showToast(t().emptyNote);
-      noteInput.focus();
-      return;
-    }
-    const url = buildShareUrl(val, draftTint);
-    linkOutput.value = url;
-    linkBox.hidden = false;
+    const url = sealDraft(val);
     const ok = await copyText(url);
-    showToast(ok ? t().linkCopied : t().copyFailed);
-    if (!ok) {
+    if (ok) {
+      writeDialog.close();
+      paperStage.focus({ preventScroll: true });
+      showToast(t().sealedCopiedToast);
+    } else {
+      linkOutput.value = url;
+      linkBox.hidden = false;
+      showToast(t().copyFailed);
       linkOutput.focus();
       linkOutput.select();
     }
+  };
+  el('sealOnlyBtn').onclick = () => {
+    const val = sanitizeNoteText(noteInput.value).trim();
+    if (!val) {
+      showToast(t().emptyNote);
+      noteInput.focus();
+      return;
+    }
+    sealDraft(val);
+    writeDialog.close();
+    paperStage.focus({ preventScroll: true });
+    showToast(t().sealedToast);
   };
   el('clearDraftBtn').onclick = () => {
     const prev = noteInput.value;
@@ -3047,19 +3264,25 @@ if (typeof document !== 'undefined') {
 
   // Load letter from initial URL hash if present
   function applyHash() {
+    if (lastSealedHash && location.hash === lastSealedHash && letterMode === 'composed') {
+      lastSealedHash = '';
+      return;
+    }
     const parsed = decodeLetterHash(location.hash);
     if (parsed.status === 'ok') {
       customText = parsed.text;
+      letterMode = 'received';
       paperTint = parsed.tint;
       draftTint = parsed.tint;
       paperStage.dataset.tint = paperTint;
       setLetterText(customText);
-      drawPaperGrain();
       beamMode = 'prism';
       hasInteracted = false;
+      updateWriteButtonUI();
       updateBeamUI();
     } else if (parsed.status === 'invalid') {
       customText = null;
+      letterMode = 'sample';
       translate();
       showToast(t().invalidHash);
     }
@@ -3071,6 +3294,13 @@ if (typeof document !== 'undefined') {
     updateBeamMask();
     scheduleRender();
   });
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => {
+      drawPaperGrain();
+      updateBeamMask();
+      scheduleRender();
+    }).observe(paperStage);
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && rafId) {
       cancelAnimationFrame(rafId);
