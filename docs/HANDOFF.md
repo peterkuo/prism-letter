@@ -70,3 +70,5 @@ node tools/preview.mjs
 - 視覺低對比為詩意閱讀效果，非密碼學加密。
 - 手機陀螺儀於現代行動瀏覽器需 HTTPS 正式站才能啟用。
 - 下一步：由 `webApps` 公關窗口 `flush` 投遞箱 `id: 50` 並補登 Local `catalog.local`；於可連線裝置實測正式站 `https://peterkuo.github.io/prism-letter/` 與 iOS/Android 傾斜控光。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
