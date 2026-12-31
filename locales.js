@@ -79,7 +79,8 @@ const messages = {
     "stageHintDaylight": "Full light is on — select text to copy.",
     "sealAndCopy": "Seal & copy link",
     "sealedCopiedToast": "Sealed on paper and link copied.",
-    "writeBeforeShare": "Write your own note first to share."
+    "writeBeforeShare": "Write your own note first to share.",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -159,7 +160,8 @@ const messages = {
     "stageHintDaylight": "已全亮顯示，可直接選取文字複製。",
     "sealAndCopy": "封入並複製連結",
     "sealedCopiedToast": "已封入紙面並複製連結。",
-    "writeBeforeShare": "先寫下你的悄悄話，即可封存並分享。"
+    "writeBeforeShare": "先寫下你的悄悄話，即可封存並分享。",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -239,7 +241,8 @@ const messages = {
     "stageHintDaylight": "已全亮显示，可直接选取文字复制。",
     "sealAndCopy": "封入并复制链接",
     "sealedCopiedToast": "已封入纸面并复制链接。",
-    "writeBeforeShare": "先写下你的悄悄话，即可封存并分享。"
+    "writeBeforeShare": "先写下你的悄悄话，即可封存并分享。",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -319,7 +322,8 @@ const messages = {
     "stageHintDaylight": "全灯表示中です。文字を選択してコピーできます。",
     "sealAndCopy": "封じてリンクをコピー",
     "sealedCopiedToast": "紙面に封じ、リンクをコピーしました。",
-    "writeBeforeShare": "共有する前に、あなたの言葉を書いてください。"
+    "writeBeforeShare": "共有する前に、あなたの言葉を書いてください。",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -399,7 +403,8 @@ const messages = {
     "stageHintDaylight": "전체 조명이 켜졌습니다. 텍스트를 선택해 복사할 수 있습니다.",
     "sealAndCopy": "봉인하고 링크 복사",
     "sealedCopiedToast": "종이에 봉인하고 링크를 복사했습니다.",
-    "writeBeforeShare": "공유하려면 먼저 나만의 메모를 적어주세요."
+    "writeBeforeShare": "공유하려면 먼저 나만의 메모를 적어주세요.",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -479,7 +484,8 @@ const messages = {
     "stageHintDaylight": "Luz completa activada: selecciona el texto para copiarlo.",
     "sealAndCopy": "Sellar y copiar enlace",
     "sealedCopiedToast": "Sellado en el papel y enlace copiado.",
-    "writeBeforeShare": "Escribe tu propia nota primero para compartir."
+    "writeBeforeShare": "Escribe tu propia nota primero para compartir.",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -559,7 +565,8 @@ const messages = {
     "stageHintDaylight": "Luz total ativada: selecione o texto para copiar.",
     "sealAndCopy": "Selar e copiar link",
     "sealedCopiedToast": "Selado no papel e link copiado.",
-    "writeBeforeShare": "Escreva sua própria nota primeiro para compartilhar."
+    "writeBeforeShare": "Escreva sua própria nota primeiro para compartilhar.",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -639,7 +646,8 @@ const messages = {
     "stageHintDaylight": "Pleine lumière activée — sélectionnez le texte pour le copier.",
     "sealAndCopy": "Sceller et copier le lien",
     "sealedCopiedToast": "Scellé sur le papier et lien copié.",
-    "writeBeforeShare": "Écrivez d’abord votre propre mot pour le partager."
+    "writeBeforeShare": "Écrivez d’abord votre propre mot pour le partager.",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -719,7 +727,8 @@ const messages = {
     "stageHintDaylight": "Volles Licht aktiv — Text zum Kopieren markieren.",
     "sealAndCopy": "Versiegeln & Link kopieren",
     "sealedCopiedToast": "Auf dem Papier versiegelt und Link kopiert.",
-    "writeBeforeShare": "Schreibe zuerst deine eigene Nachricht zum Teilen."
+    "writeBeforeShare": "Schreibe zuerst deine eigene Nachricht zum Teilen.",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -799,7 +808,8 @@ const messages = {
     "stageHintDaylight": "Luce piena attiva: seleziona il testo per copiarlo.",
     "sealAndCopy": "Sigilla e copia link",
     "sealedCopiedToast": "Sigillato su carta e link copiato.",
-    "writeBeforeShare": "Scrivi prima il tuo messaggio per condividerlo."
+    "writeBeforeShare": "Scrivi prima il tuo messaggio per condividerlo.",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -879,7 +889,8 @@ const messages = {
     "stageHintDaylight": "Полный свет включён — выделите текст, чтобы скопировать.",
     "sealAndCopy": "Запечатать и скопировать",
     "sealedCopiedToast": "Запечатано на бумаге, ссылка скопирована.",
-    "writeBeforeShare": "Сначала напишите свою записку, чтобы поделиться."
+    "writeBeforeShare": "Сначала напишите свою записку, чтобы поделиться.",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -959,7 +970,8 @@ const messages = {
     "stageHintDaylight": "Tam ışık açık — kopyalamak için metni seçin.",
     "sealAndCopy": "Mühürle ve bağlantıyı kopyala",
     "sealedCopiedToast": "Kağıda mühürlendi ve bağlantı kopyalandı.",
-    "writeBeforeShare": "Paylaşmak için önce kendi notunuzu yazın."
+    "writeBeforeShare": "Paylaşmak için önce kendi notunuzu yazın.",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -1039,7 +1051,8 @@ const messages = {
     "stageHintDaylight": "الإضاءة الكاملة مفعّلة — حدّد النص للنسخ.",
     "sealAndCopy": "ختم ونسخ الرابط",
     "sealedCopiedToast": "تم الختم على الورق ونسخ الرابط.",
-    "writeBeforeShare": "اكتب رسالتك أولاً للمشاركة."
+    "writeBeforeShare": "اكتب رسالتك أولاً للمشاركة.",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1119,7 +1132,8 @@ const messages = {
     "stageHintDaylight": "पूरी रोशनी चालू है — कॉपी करने के लिए टेक्स्ट चुनें।",
     "sealAndCopy": "सील करें और लिंक कॉपी करें",
     "sealedCopiedToast": "कागज़ पर सील किया गया और लिंक कॉपी हो गया।",
-    "writeBeforeShare": "शेयर करने के लिए पहले अपना संदेश लिखें।"
+    "writeBeforeShare": "शेयर करने के लिए पहले अपना संदेश लिखें।",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1199,7 +1213,8 @@ const messages = {
     "stageHintDaylight": "পূর্ণ আলো চালু আছে — কপি করতে লেখা নির্বাচন করুন।",
     "sealAndCopy": "সিল ও লিংক কপি করুন",
     "sealedCopiedToast": "কাগজে সিল করা হয়েছে এবং লিংক কপি হয়েছে।",
-    "writeBeforeShare": "শেয়ার করতে আগে নিজের নোট লিখুন।"
+    "writeBeforeShare": "শেয়ার করতে আগে নিজের নোট লিখুন।",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1279,7 +1294,8 @@ const messages = {
     "stageHintDaylight": "Cahaya penuh aktif — pilih teks untuk menyalin.",
     "sealAndCopy": "Segel & salin tautan",
     "sealedCopiedToast": "Disegel di kertas dan tautan disalin.",
-    "writeBeforeShare": "Tulis catatanmu dulu untuk dibagikan."
+    "writeBeforeShare": "Tulis catatanmu dulu untuk dibagikan.",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1359,7 +1375,8 @@ const messages = {
     "stageHintDaylight": "Đã bật sáng toàn bộ — chọn văn bản để sao chép.",
     "sealAndCopy": "Niêm phong & sao chép liên kết",
     "sealedCopiedToast": "Đã niêm phong lên giấy và sao chép liên kết.",
-    "writeBeforeShare": "Hãy viết lời nhắn của bạn trước khi chia sẻ."
+    "writeBeforeShare": "Hãy viết lời nhắn của bạn trước khi chia sẻ.",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -1439,7 +1456,8 @@ const messages = {
     "stageHintDaylight": "เปิดไฟสว่างเต็มที่แล้ว — เลือกข้อความเพื่อคัดลอกได้",
     "sealAndCopy": "ผนึกและคัดลอกลิงก์",
     "sealedCopiedToast": "ผนึกลงกระดาษและคัดลอกลิงก์แล้ว",
-    "writeBeforeShare": "เขียนข้อความของคุณก่อนแชร์"
+    "writeBeforeShare": "เขียนข้อความของคุณก่อนแชร์",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 
